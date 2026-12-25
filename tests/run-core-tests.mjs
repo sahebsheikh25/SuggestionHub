@@ -1,0 +1,629 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+import ts from "typescript";
+
+const require = createRequire(import.meta.url);
+const rootDir = process.cwd();
+const outDir = path.join(rootDir, ".tmp-tests");
+
+function compileProjectModules() {
+  fs.rmSync(outDir, { recursive: true, force: true });
+  const files = [
+    "src/types/academic.ts",
+    "src/types/product.ts",
+    "src/types/order.ts",
+    "src/types/calendar.ts",
+    "src/types/sample.ts",
+    "src/config/site.ts",
+    "src/config/google-forms.ts",
+    "src/data/domains.ts",
+    "src/data/subjects.ts",
+    "src/data/samples/cse.ts",
+    "src/data/samples/cse-cs.ts",
+    "src/data/samples/cse-ai.ts",
+    "src/data/samples/index.ts",
+    "src/data/products.ts",
+    "src/data/packages.ts",
+    "src/data/catalog.ts",
+    "src/data/calendar.ts",
+    "src/lib/pricing.ts",
+    "src/lib/calendar-utils.ts",
+    "src/lib/calendar-ics.ts",
+    "src/lib/cart.ts",
+    "src/lib/validation.ts",
+    "src/lib/order-reference.ts",
+    "src/lib/order-status.ts",
+    "src/lib/order-status-api.ts",
+    "src/lib/google-forms.ts",
+  ];
+
+  const compilerOptions = {
+    module: ts.ModuleKind.CommonJS,
+    target: ts.ScriptTarget.ES2022,
+    esModuleInterop: true,
+    strict: true,
+    skipLibCheck: true,
+    outDir,
+    rootDir: path.join(rootDir, "src"),
+    baseUrl: rootDir,
+    paths: { "@/*": ["src/*"] },
+  };
+
+  const program = ts.createProgram(
+    files.map((f) => path.join(rootDir, f)),
+    compilerOptions
+  );
+  program.emit();
+
+  // Rewrite `@/` imports inside emitted CommonJS files to relative paths inside `.tmp-tests`
+  const rewriteDir = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        rewriteDir(fullPath);
+      } else if (entry.name.endsWith(".js")) {
+        let code = fs.readFileSync(fullPath, "utf8");
+        code = code.replace(/require\("@\/([^"]+)"\)/g, (_m, target) => {
+          let rel = path.relative(path.dirname(fullPath), path.join(outDir, target));
+          rel = rel.replace(/\\/g, "/");
+          if (!rel.startsWith(".")) rel = `./${rel}`;
+          return `require("${rel}")`;
+        });
+        fs.writeFileSync(fullPath, code, "utf8");
+      }
+    }
+  };
+  rewriteDir(outDir);
+}
+
+compileProjectModules();
+
+const { INITIAL_SUBJECTS } = require(path.join(outDir, "data/subjects.js"));
+const { SUBJECT_SAMPLES, getSampleBySubjectId } = require(path.join(outDir, "data/samples/index.js"));
+const { buildIndividualProducts } = require(path.join(outDir, "data/products.js"));
+const { buildSemesterPackages } = require(path.join(outDir, "data/packages.js"));
+const {
+  reconcileCart,
+  addProductToCartState,
+  parseStoredCart,
+  summarizeCartForOrder,
+} = require(path.join(outDir, "lib/cart.js"));
+const { validateCustomerForm } = require(path.join(outDir, "lib/validation.js"));
+const { generateOrderReference } = require(path.join(outDir, "lib/order-reference.js"));
+const {
+  getInitialOrderStatuses,
+  getOrderProgressSteps,
+  deriveOrderStatus,
+  validateManualStatusUpdate,
+} = require(path.join(outDir, "lib/order-status.js"));
+const {
+  parseLiveOrderStatusPayload,
+  fetchLiveOrderStatus,
+} = require(path.join(outDir, "lib/order-status-api.js"));
+const {
+  ACADEMIC_ROUTINE_META,
+  EXAM_ROUTINE_ENTRIES,
+} = require(path.join(outDir, "data/calendar.js"));
+const {
+  filterCalendarExams,
+  getCalendarDashboardStats,
+  getCountdownBreakdown,
+  detectRoutineConflicts,
+  buildMonthGrid,
+} = require(path.join(outDir, "lib/calendar-utils.js"));
+const { generateExamsIcs } = require(path.join(outDir, "lib/calendar-ics.js"));
+const { getGoogleFormsConfigStatus } = require(path.join(outDir, "config/google-forms.js"));
+const {
+  submitOrderToGoogleForms,
+  buildGoogleFormsBody,
+} = require(path.join(outDir, "lib/google-forms.js"));
+
+let passed = 0;
+async function test(name, fn) {
+  await fn();
+  console.log(`PASS  ${name}`);
+  passed += 1;
+}
+
+try {
+  // 1. Catalog rules
+  await test("Initial catalog preserves exact subject counts, sequence, and domain separation", () => {
+    const cse7 = INITIAL_SUBJECTS.filter((s) => s.domainId === "cse" && s.semester === 7);
+    const cs7 = INITIAL_SUBJECTS.filter((s) => s.domainId === "cse-cs" && s.semester === 7);
+    const ai7 = INITIAL_SUBJECTS.filter((s) => s.domainId === "cse-ai" && s.semester === 7);
+
+    assert.equal(cse7.length, 4);
+    assert.deepEqual(
+      cse7.map((s) => [s.paperCode, s.paperName, s.paperType, s.department]),
+      [
+        ["PEC-CS701B", "Cloud Computing", "Theory", "CSE"],
+        ["PEC-CS702E", "Cyber Security", "Theory", "CSE"],
+        ["OECCS701B", "Multimedia Systems", "Theory", "CSE"],
+        ["HSMC701", "Project Management and Entrepreneurship", "Theory", "CSE"],
+      ]
+    );
+
+    assert.equal(cs7.length, 4);
+    assert.deepEqual(
+      cs7.map((s) => s.paperCode),
+      ["PECICB701A", "PECICB702B", "PROJICB781", "OECICB701A"]
+    );
+    for (const code of ["PEC-CS701B", "PEC-CS702E", "OECCS701B", "HSMC701"]) {
+      assert.equal(cs7.some((s) => s.paperCode === code), false);
+    }
+
+    assert.equal(ai7.length, 4);
+    assert.equal(cse7.filter((s) => s.paperCode === "HSMC701").length, 1);
+    assert.equal(ai7.filter((s) => s.paperCode === "HSMC701").length, 1);
+    assert.equal(INITIAL_SUBJECTS.every((s) => s.isPublished === false), true);
+  });
+
+  await test("Unpublished PDFs stay honestly marked unpublished while remaining orderable", () => {
+    const products = buildIndividualProducts(INITIAL_SUBJECTS);
+    const packages = buildSemesterPackages(INITIAL_SUBJECTS);
+    // Honest PDF status: never falsely claim PDFs are ready
+    assert.equal(products.every((p) => p.isAvailable === false), true);
+    assert.equal(packages.every((p) => p.isAvailable === false), true);
+    assert.equal(products.every((p) => p.availabilityLabel === "PDF Pending • Order Request"), true);
+    assert.equal(packages.every((p) => p.availabilityLabel === "PDF Pending • Order Request"), true);
+    // Purchase flow: Buy Now & Add to Cart work for listed items
+    assert.equal(products.every((p) => p.isOrderable === true), true);
+    assert.equal(packages.every((p) => p.isOrderable === true), true);
+  });
+
+  await test("Package savings math is exact and never invents fake discounts", () => {
+    const packages = buildSemesterPackages(INITIAL_SUBJECTS);
+    const csePkg = packages.find((p) => p.domainId === "cse" && p.semester === 7);
+    const csPkg = packages.find((p) => p.domainId === "cse-cs" && p.semester === 7);
+    const aiPkg = packages.find((p) => p.domainId === "cse-ai" && p.semester === 7);
+    assert.equal(csePkg.individualTotalValue, 4 * 29); // 116
+    assert.equal(csePkg.savingsAmount, 116 - 150); // -34 (honest negative!)
+    assert.equal(csePkg.savingsPercent, 0);
+    assert.equal(csPkg.individualTotalValue, 4 * 29); // 116
+    assert.equal(csPkg.savingsAmount, 116 - 150); // -34 (honest negative!)
+    assert.equal(csPkg.savingsPercent, 0);
+    assert.equal(aiPkg.individualTotalValue, 4 * 29); // 116
+    assert.equal(aiPkg.savingsAmount, 116 - 150); // -34 (honest negative!)
+    assert.equal(aiPkg.savingsPercent, 0);
+  });
+
+  // 2. Cart & pricing engine using published fixture (simulating owner-supplied PDFs)
+  const publishedFixture = INITIAL_SUBJECTS.map((s) => ({ ...s, isPublished: true }));
+  const partialFixture = INITIAL_SUBJECTS.map((s, idx) =>
+    s.domainId === "cse-ai" && idx === 8 ? { ...s, isPublished: false } : { ...s, isPublished: true }
+  );
+  const pubCatalog = [
+    ...buildIndividualProducts(publishedFixture),
+    ...buildSemesterPackages(publishedFixture),
+  ];
+
+  await test("Incomplete package stays unavailable even if only 1 PDF is missing", () => {
+    const partialPkgs = buildSemesterPackages(partialFixture);
+    const aiPkg = partialPkgs.find((p) => p.domainId === "cse-ai" && p.semester === 7);
+    const csPkg = partialPkgs.find((p) => p.domainId === "cse-cs" && p.semester === 7);
+    assert.equal(aiPkg.isAvailable, false);
+    assert.equal(aiPkg.missingSubjectsCount, 1);
+    assert.equal(csPkg.isAvailable, true);
+  });
+
+  await test("Cart blocks tampered prices from localStorage and deduplicates", () => {
+    const raw = JSON.stringify([
+      { productId: "ind-cse-sem7-pec-cs701b", price: 1, quantity: 99 },
+      { productId: "ind-cse-sem7-pec-cs701b", price: 0 },
+      { productId: "non-existent-id" },
+    ]);
+    const parsed = parseStoredCart(raw);
+    const reconciled = reconcileCart(parsed, pubCatalog);
+    assert.equal(reconciled.itemCount, 1);
+    assert.equal(reconciled.items[0].unitPrice, 29);
+    assert.equal(reconciled.items[0].product.department, "CSE");
+    assert.equal(reconciled.items[0].product.semester, 7);
+    assert.equal(reconciled.total, 29);
+    assert.equal(reconciled.notices.length, 2);
+  });
+
+  await test("Adding a package replaces overlapping individual subjects (no double charging)", () => {
+    let state = [];
+    let res = addProductToCartState(state, "ind-cse-sem7-pec-cs701b", pubCatalog);
+    assert.equal(res.added, true);
+    state = res.nextItems;
+
+    res = addProductToCartState(state, "ind-cse-sem7-pec-cs702e", pubCatalog);
+    assert.equal(res.added, true);
+    state = res.nextItems;
+
+    res = addProductToCartState(state, "pkg-cse-sem7", pubCatalog);
+    assert.equal(res.added, true);
+    assert.equal(res.notice.type, "replaced_by_package");
+    const reconciled = reconcileCart(res.nextItems, pubCatalog);
+    assert.equal(reconciled.itemCount, 1);
+    assert.equal(reconciled.total, 150);
+
+    // Trying to add an individual already inside the Regular CSE package must be blocked
+    const blocked = addProductToCartState(res.nextItems, "ind-cse-sem7-hsmc701", pubCatalog);
+    assert.equal(blocked.added, false);
+
+    // Adding CSE-AI's independent HSMC701 IS allowed because it is a different domain!
+    const independent = addProductToCartState(res.nextItems, "ind-cse-ai-sem7-hsmc701", pubCatalog);
+    assert.equal(independent.added, true);
+    const combined = reconcileCart(independent.nextItems, pubCatalog);
+    assert.equal(combined.total, 150 + 29);
+
+    const summary = summarizeCartForOrder(combined.items);
+    assert.equal(summary.productTypeSummary, "Mixed (Individual + Complete Package)");
+    assert.match(summary.paperCodesSummary, /PEC-CS701B/);
+    assert.match(summary.paperCodesSummary, /HSMC701/);
+  });
+
+  await test("Validation enforces all 6 required student fields and UTR", () => {
+    const invalid = validateCustomerForm({
+      fullName: "A",
+      semester: "",
+      academicYear: "bad",
+      mobileNumber: "12345",
+      email: "not-an-email",
+      department: "",
+      utr: "12",
+    });
+    assert.equal(invalid.isValid, false);
+    assert.equal(Object.keys(invalid.errors).length, 7);
+
+    const valid = validateCustomerForm({
+      fullName: "Subham Das",
+      semester: 7,
+      academicYear: "2026-2027",
+      mobileNumber: "+91 9876543210",
+      email: "student@example.com",
+      department: "CSE-CS",
+      utr: "435912345678",
+    });
+    assert.equal(valid.isValid, true);
+  });
+
+  await test("Order reference format matches SUG-YYYYMMDD-XXXXXX", () => {
+    const ref = generateOrderReference(new Date("2026-12-24T10:00:00Z"));
+    assert.match(ref, /^SUG-20261224-[A-Z2-9]{6}$/);
+  });
+
+  await test("Google Forms connects all 16 verified entry IDs and guards missing configs", async () => {
+    const status = getGoogleFormsConfigStatus();
+    assert.equal(status.configured, true);
+    assert.equal(status.missingKeys.length, 0);
+    assert.equal(
+      status.actionUrl,
+      "https://docs.google.com/forms/d/e/1FAIpQLSfmj2SLk6gW1oyzYkli9Gr7AlNPaLyZn1q-ayYiYgZ_-mIeIg/formResponse"
+    );
+
+    const payload = {
+      orderReference: "SUG-20261224-ABCDEF",
+      fullName: "Test Student",
+      semester: "7",
+      academicYear: "2026-2027",
+      mobileNumber: "9876543210",
+      email: "test@example.com",
+      department: "CSE",
+      productType: "Individual Subject Suggestion",
+      selectedSubjects: "Cloud Computing",
+      paperCodes: "PEC-CS701B",
+      totalAmount: 29,
+      paymentMethod: "Personal UPI",
+      utr: "435912345678",
+      paymentStatus: "Pending Verification",
+      deliveryStatus: "Pending",
+      submittedAt: "2026-12-25T11:00:00.000Z",
+    };
+
+    const body = buildGoogleFormsBody(payload);
+    assert.equal(Array.from(body.keys()).length, 16);
+    assert.equal(body.get("entry.25823134"), "SUG-20261224-ABCDEF");
+    assert.equal(body.get("entry.1308928250"), "Pending Verification");
+    assert.equal(body.get("entry.2016253881"), "Pending");
+    assert.equal(body.get("entry.1057581533"), "2026-12-25T11:00:00.000Z");
+
+    // Empty override config must still NEVER fake success
+    const emptyConfig = {
+      formId: "",
+      entries: Object.fromEntries(Object.keys(Object.fromEntries(body)).map((k) => [k, ""])),
+    };
+    const blocked = await submitOrderToGoogleForms(payload, {
+      formId: "",
+      entries: {
+        orderReference: "",
+        fullName: "",
+        department: "",
+        semester: "",
+        academicYear: "",
+        mobileNumber: "",
+        email: "",
+        productType: "",
+        selectedSubjects: "",
+        paperCodes: "",
+        totalAmount: "",
+        paymentMethod: "",
+        utr: "",
+        paymentStatus: "",
+        deliveryStatus: "",
+        orderTimestamp: "",
+      },
+    });
+    assert.equal(emptyConfig.formId, "");
+    assert.equal(blocked.ok, false);
+    assert.equal(blocked.reason, "NOT_CONFIGURED");
+  });
+
+  await test("Order status model enforces manual verification and progress steps", () => {
+    const initial = getInitialOrderStatuses();
+    assert.equal(initial.orderStatus, "Submitted");
+    assert.equal(initial.paymentStatus, "Pending Verification");
+    assert.equal(initial.deliveryStatus, "Pending");
+
+    // Progress tracker for freshly submitted order
+    const stepsPending = getOrderProgressSteps("Pending Verification", "Pending");
+    assert.equal(stepsPending[0].state, "completed"); // Order Submitted
+    assert.equal(stepsPending[1].state, "current");   // Payment Verified (awaiting)
+    assert.equal(stepsPending[2].state, "pending");   // PDF Delivered
+
+    // Rejected payment pauses delivery
+    const stepsRejected = getOrderProgressSteps("Rejected", "Pending");
+    assert.equal(stepsRejected[1].state, "rejected");
+    assert.equal(stepsRejected[2].state, "pending");
+
+    // Verified + Processing
+    const stepsProcessing = getOrderProgressSteps("Verified", "Processing");
+    assert.equal(stepsProcessing[1].state, "completed");
+    assert.equal(stepsProcessing[2].state, "current");
+
+    // Verified + Delivered
+    const stepsDone = getOrderProgressSteps("Verified", "Delivered");
+    assert.equal(stepsDone.every((s) => s.state === "completed"), true);
+
+    // Guard blocks Processing/Delivered when payment is NOT Verified
+    assert.equal(validateManualStatusUpdate("Pending Verification", "Delivered").valid, false);
+    assert.equal(validateManualStatusUpdate("Pending Verification", "Processing").valid, false);
+    assert.equal(validateManualStatusUpdate("Rejected", "Delivered").valid, false);
+    assert.equal(validateManualStatusUpdate("Verified", "Processing").valid, true);
+    assert.equal(validateManualStatusUpdate("Verified", "Delivered").valid, true);
+  });
+
+  await test("All 5 live order-status sync scenarios behave accurately", async () => {
+    // 1. Pending Verification + Pending → Submitted
+    assert.equal(deriveOrderStatus("Pending Verification", "Pending"), "Submitted");
+    const case1 = parseLiveOrderStatusPayload(
+      {
+        found: true,
+        orderReference: "SUG-20261225-TEST01",
+        paymentStatus: "Pending Verification",
+        deliveryStatus: "Pending",
+        lastUpdated: "2026-12-25T11:00:00.000Z",
+      },
+      "SUG-20261225-TEST01"
+    );
+    assert.equal(case1.ok, true);
+    assert.equal(case1.data.orderStatus, "Submitted");
+
+    // 2. Verified + Pending → Under Verification
+    assert.equal(deriveOrderStatus("Verified", "Pending"), "Under Verification");
+    const case2 = parseLiveOrderStatusPayload(
+      {
+        found: true,
+        orderReference: "SUG-20261225-TEST02",
+        paymentStatus: "Verified",
+        deliveryStatus: "Pending",
+        lastUpdated: "2026-12-25T11:10:00.000Z",
+      },
+      "SUG-20261225-TEST02"
+    );
+    assert.equal(case2.ok, true);
+    assert.equal(case2.data.orderStatus, "Under Verification");
+    assert.equal(case2.data.paymentStatus, "Verified");
+    assert.equal(case2.data.deliveryStatus, "Pending");
+
+    // 3. Verified + Delivered → Delivered (all 3 steps completed, PII stripped)
+    assert.equal(deriveOrderStatus("Verified", "Delivered"), "Delivered");
+    const case3 = parseLiveOrderStatusPayload(
+      {
+        found: true,
+        orderReference: "SUG-20261225-TEST03",
+        orderStatus: "Completed",
+        paymentStatus: "Verified",
+        deliveryStatus: "Delivered",
+        lastUpdated: "2026-12-25T11:20:00.000Z",
+        email: "must-be-stripped@example.com",
+        mobileNumber: "9999999999",
+      },
+      "SUG-20261225-TEST03"
+    );
+    assert.equal(case3.ok, true);
+    assert.equal(case3.data.orderStatus, "Delivered");
+    assert.equal(case3.data.paymentStatus, "Verified");
+    assert.equal(case3.data.deliveryStatus, "Delivered");
+    assert.equal("email" in case3.data, false);
+    assert.equal("mobileNumber" in case3.data, false);
+    const steps3 = getOrderProgressSteps(case3.data.paymentStatus, case3.data.deliveryStatus);
+    assert.equal(steps3.every((s) => s.state === "completed"), true);
+
+    // 4. Order Reference not found
+    const case4 = parseLiveOrderStatusPayload(
+      { found: false, orderReference: "SUG-20261225-MISSING" },
+      "SUG-20261225-MISSING"
+    );
+    assert.equal(case4.ok, false);
+    assert.equal(case4.reason, "NOT_FOUND");
+
+    // 5. API unavailable / unconfigured endpoint
+    const case5Unconfigured = await fetchLiveOrderStatus("SUG-20261225-TEST01", "");
+    assert.equal(case5Unconfigured.ok, false);
+    assert.equal(case5Unconfigured.reason, "NOT_CONFIGURED");
+
+    const case5Unreachable = await fetchLiveOrderStatus(
+      "SUG-20261225-TEST01",
+      "https://127.0.0.1:1/nonexistent"
+    );
+    assert.equal(case5Unreachable.ok, false);
+    assert.equal(case5Unreachable.reason, "NETWORK_ERROR");
+
+    // Invalid ref & unrecognized status rejected safely
+    const badRef = await fetchLiveOrderStatus("bad ref!", "https://script.google.com/macros/s/test/exec");
+    assert.equal(badRef.ok, false);
+    assert.equal(badRef.reason, "INVALID_ORDER_REFERENCE");
+
+    const badStatus = parseLiveOrderStatusPayload(
+      {
+        found: true,
+        orderReference: "SUG-20261225-TEST03",
+        paymentStatus: "AutoPaid",
+        deliveryStatus: "Delivered",
+      },
+      "SUG-20261225-TEST03"
+    );
+    assert.equal(badStatus.ok, false);
+    assert.equal(badStatus.reason, "INVALID_RESPONSE");
+
+    const mismatch = parseLiveOrderStatusPayload(
+      {
+        found: true,
+        orderReference: "SUG-OTHER-000000",
+        paymentStatus: "Verified",
+        deliveryStatus: "Delivered",
+      },
+      "SUG-20261225-TEST03"
+    );
+    assert.equal(mismatch.ok, false);
+    assert.equal(mismatch.reason, "INVALID_RESPONSE");
+  });
+
+  await test("Academic calendar loads Jan 2027 CSE & CSE-CS routines, keeps CSE-AI empty, and exports ICS honestly", () => {
+    assert.equal(ACADEMIC_ROUTINE_META.publicationStatus, "MAKAUT Examination Routine Available");
+    assert.equal(EXAM_ROUTINE_ENTRIES.length, 8);
+
+    const cse = EXAM_ROUTINE_ENTRIES.filter((e) => e.domainId === "cse" && e.semester === 7);
+    const cs = EXAM_ROUTINE_ENTRIES.filter((e) => e.domainId === "cse-cs" && e.semester === 7);
+    const ai = EXAM_ROUTINE_ENTRIES.filter((e) => e.domainId === "cse-ai");
+
+    assert.equal(cse.length, 4);
+    assert.deepEqual(
+      cse.map((e) => [e.examDate, e.subjectName, e.paperCode, e.ugCode, e.startTime, e.endTime]),
+      [
+        ["2027-01-07", "Project Management and Entrepreneurship", "HSMC701 (7559)", "001", "14:00", "17:00"],
+        ["2027-01-08", "Cloud Computing", "PEC-CS701B (7553)", "001", "14:00", "17:00"],
+        ["2027-01-09", "Cyber Security", "PEC-CS702E (7558)", "001", "14:00", "17:00"],
+        ["2027-01-11", "Multimedia Systems", "OECCS701B (7563)", "001", "14:00", "17:00"],
+      ]
+    );
+
+    assert.equal(cs.length, 4);
+    assert.deepEqual(
+      cs.map((e) => [e.examDate, e.subjectName, e.paperCode, e.ugCode, e.startTime, e.endTime]),
+      [
+        ["2027-01-07", "Project Management and Entrepreneurship", "HSMC701", "317", "14:00", "17:00"],
+        ["2027-01-08", "Digital Forensics", null, "317", "14:00", "17:00"],
+        ["2027-01-09", "Malware Analysis", null, "317", "14:00", "17:00"],
+        ["2027-01-11", "Soft Skill and Interpersonal Communication", null, "317", "14:00", "17:00"],
+      ]
+    );
+
+    // CSE-AI must stay strictly empty (no fabricated dates)
+    assert.equal(ai.length, 0);
+
+    // Separate domains on the same date/time must NOT trigger false conflicts
+    assert.equal(detectRoutineConflicts(EXAM_ROUTINE_ENTRIES).length, 0);
+
+    const refNow = new Date("2026-12-25T20:00:00+05:30");
+
+    // Combined filter check for Regular CSE
+    const cseJan = filterCalendarExams(EXAM_ROUTINE_ENTRIES, {
+      domainId: "cse",
+      semester: 7,
+      academicSession: "2026-2027",
+      monthKey: "2027-01",
+      searchQuery: "PEC-CS701B",
+      timing: "upcoming",
+      now: refNow,
+    });
+    assert.equal(cseJan.length, 1);
+    assert.equal(cseJan[0].paperCode, "PEC-CS701B (7553)");
+
+    // Search safely works even when CSE-CS entries have null paperCode
+    const dfSearch = filterCalendarExams(EXAM_ROUTINE_ENTRIES, {
+      domainId: "cse-cs",
+      semester: 7,
+      academicSession: "2026-2027",
+      monthKey: "2027-01",
+      searchQuery: "Digital Forensics",
+      timing: "upcoming",
+      now: refNow,
+    });
+    assert.equal(dfSearch.length, 1);
+    assert.equal(dfSearch[0].paperCode, null);
+
+    // Stats & countdown check
+    const stats = getCalendarDashboardStats(cse, refNow);
+    assert.equal(stats.totalScheduled, 4);
+    assert.equal(stats.upcomingCount, 4);
+    assert.equal(stats.completedCount, 0);
+    assert.equal(stats.nextExam.paperCode, "HSMC701 (7559)");
+
+    const countdown = getCountdownBreakdown(cse[0], refNow);
+    assert.equal(countdown.isPast, false);
+    assert.equal(countdown.days, 12);
+    assert.equal(countdown.hours, 18);
+
+    // Month grid for January 2027 always yields full week rows of 7 cells
+    const grid = buildMonthGrid(2027, 0, new Date(2027, 0, 7));
+    assert.equal(grid.length % 7, 0);
+    assert.equal(grid.some((c) => c.dateStr === "2027-01-07" && c.isToday), true);
+
+    // ICS export marks verified entries CONFIRMED and never fabricates missing paper codes
+    const ics = generateExamsIcs([dfSearch[0]], [7, 3, 1], refNow);
+    assert.match(ics, /BEGIN:VCALENDAR/);
+    assert.match(ics, /BEGIN:VEVENT/);
+    assert.match(ics, /Paper Code: Not supplied/);
+    assert.match(ics, /STATUS:CONFIRMED/);
+    assert.match(ics, /TRIGGER:-P7D/);
+    assert.match(ics, /TRIGGER:-P3D/);
+    assert.match(ics, /TRIGGER:-P1D/);
+    assert.match(ics, /END:VCALENDAR/);
+  });
+
+  await test("Every configured subject (12/12) has exactly one unique, matching sample copy", () => {
+    assert.equal(INITIAL_SUBJECTS.length, 12);
+    assert.equal(SUBJECT_SAMPLES.length, INITIAL_SUBJECTS.length);
+
+    const seenIds = new Set();
+    for (const subject of INITIAL_SUBJECTS) {
+      const sample = getSampleBySubjectId(subject.id);
+      assert.ok(sample, `Missing sample for ${subject.id}`);
+      assert.equal(seenIds.has(sample.subjectId), false, `Duplicate sample for ${sample.subjectId}`);
+      seenIds.add(sample.subjectId);
+
+      assert.equal(sample.domainId, subject.domainId);
+      assert.equal(sample.department, subject.department);
+      assert.equal(sample.semester, subject.semester);
+      assert.equal(sample.paperCode, subject.paperCode);
+      assert.equal(sample.paperName, subject.paperName);
+      assert.equal(sample.paperType, subject.paperType);
+      assert.equal(sample.units.length, 2);
+      assert.ok(sample.quickRevision.length >= 3);
+
+      // No Digital Forensics bleed into unrelated subjects
+      const fullText = JSON.stringify(sample).toLowerCase();
+      if (subject.id !== "cse-cs-sem7-pecicb701a") {
+        assert.equal(fullText.includes("writeblocker"), false, `DF leak into ${subject.id}`);
+        assert.equal(fullText.includes("chain of custody"), false, `DF leak into ${subject.id}`);
+      } else {
+        assert.equal(fullText.includes("writeblocker"), true);
+        assert.equal(fullText.includes("chain of custody"), true);
+      }
+
+      // No fabricated guaranteed-exam claims
+      assert.equal(fullText.includes("100% common"), false);
+      assert.equal(fullText.includes("guaranteed"), false);
+    }
+  });
+
+  console.log(`\nALL ${passed} CORE TESTS PASSED.`);
+} finally {
+  fs.rmSync(outDir, { recursive: true, force: true });
+}

@@ -1,0 +1,204 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --obsidian: #03050a;
+  --void: #050914;
+  --navy-surface: #0b142d;
+  --exam-deep: #090d18;
+  --exam-orange: #ff8a24;
+  --exam-orange-bright: #ffaa45;
+  --exam-text: #f5f7ff;
+  --exam-muted: #b8c3d9;
+  --cyan-neon: #20d9ff;
+  --violet-electric: #9875ff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: #03050a;
+  overflow-x: clip;
+}
+
+body {
+  background-color: #03050a;
+  color: #f5f7ff;
+  font-family: var(--font-rajdhani), system-ui, sans-serif;
+  font-size: clamp(0.95rem, 0.91rem + 0.16vw, 1rem);
+  line-height: 1.58;
+  overflow-x: clip;
+  min-height: 100vh;
+}
+
+/* Prevent homepage flash on fresh first visit before KnowledgePortalIntro portal mounts */
+html[data-intro-pending="1"] .app-shell {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.app-shell {
+  transition: opacity 0.25s ease-out;
+}
+
+/* Custom selection styling */
+::selection {
+  background-color: rgba(0, 240, 255, 0.25);
+  color: #ffffff;
+}
+
+/* Subtle cyber scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #050914;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(0, 240, 255, 0.45), rgba(139, 92, 246, 0.45));
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(0, 240, 255, 0.75), rgba(139, 92, 246, 0.75));
+}
+
+@layer components {
+  /* Balanced fluid typography scale using CSS clamp() */
+  .type-hero {
+    font-size: clamp(1.7rem, 1.3rem + 1.8vw, 2.75rem);
+    line-height: 1.12;
+  }
+
+  .type-h2 {
+    font-size: clamp(1.3rem, 1.1rem + 0.9vw, 1.95rem);
+    line-height: 1.18;
+  }
+
+  .type-h3 {
+    font-size: clamp(1rem, 0.95rem + 0.25vw, 1.15rem);
+    line-height: 1.32;
+  }
+
+  .type-lead {
+    font-size: clamp(0.975rem, 0.92rem + 0.28vw, 1.125rem);
+    line-height: 1.58;
+  }
+
+  .type-price {
+    font-size: clamp(1.35rem, 1.2rem + 0.5vw, 1.65rem);
+    line-height: 1.1;
+  }
+
+  .type-price-lg {
+    font-size: clamp(1.65rem, 1.4rem + 0.8vw, 2.15rem);
+    line-height: 1.1;
+  }
+
+  .cyber-panel {
+    @apply relative rounded-2xl border border-cyan-neon/20 bg-navy-950/80 backdrop-blur-xl shadow-glass;
+  }
+
+  .cyber-panel-hover {
+    @apply transition-all duration-300 hover:-translate-y-0.5 hover:border-cyan-neon/50 hover:shadow-neon-cyan;
+  }
+
+  .cyber-heading {
+    @apply font-display tracking-wide text-white;
+  }
+
+  .cyber-label {
+    font-size: clamp(0.6875rem, 0.66rem + 0.1vw, 0.75rem);
+    @apply font-mono uppercase tracking-[0.2em] text-cyan-neon;
+  }
+
+  .cyber-btn-primary {
+    @apply relative inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-neon via-blue-500 to-violet-electric px-5 py-3 font-display text-xs font-bold uppercase tracking-[0.1em] text-obsidian transition-all duration-200 hover:brightness-110 hover:shadow-[0_0_24px_rgba(0,240,255,0.4)] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:shadow-none disabled:hover:brightness-100;
+  }
+
+  .cyber-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-cyan-neon/45 bg-navy-900/80 px-5 py-3 font-display text-xs font-semibold uppercase tracking-[0.1em] text-cyan-neon backdrop-blur-md transition-all duration-200 hover:border-cyan-neon hover:bg-cyan-neon/15 hover:shadow-neon-cyan active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45;
+  }
+
+  .exam-btn-orange {
+    @apply relative inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF8A24] to-[#FFAA45] px-5 py-3 font-display text-xs font-extrabold uppercase tracking-[0.1em] text-[#090D18] transition-all duration-200 hover:brightness-105 hover:shadow-neon-orange active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:shadow-none disabled:hover:brightness-100;
+  }
+
+  .exam-badge-orange {
+    @apply inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full border border-[#FF8A24]/50 bg-[#FF8A24]/15 px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#FFAA45];
+  }
+
+  .exam-code-pill {
+    @apply inline-flex items-center rounded-md border border-[#FF8A24]/50 bg-[#FF8A24]/15 px-2.5 py-0.5 font-mono text-xs font-bold tracking-wider text-[#FFAA45];
+  }
+
+  .cyber-input {
+    @apply w-full rounded-xl border border-slate-600/80 bg-void/95 px-3.5 py-3 font-sans text-[15px] text-white placeholder:text-slate-400 transition-colors focus:border-cyan-neon focus:outline-none focus:ring-2 focus:ring-cyan-neon/30 sm:text-base;
+  }
+
+  .card-3d-tilt {
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  .bg-grid-masked {
+    background-image:
+      linear-gradient(to right, rgba(0, 240, 255, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(0, 240, 255, 0.05) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 50%, transparent 100%);
+  }
+
+  .gradient-text {
+    @apply bg-gradient-to-r from-cyan-neon via-sky-300 to-violet-neon bg-clip-text text-transparent;
+  }
+
+  .neon-divider {
+    @apply h-px w-full bg-gradient-to-r from-transparent via-cyan-neon/35 to-transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Clean printable layout for the MAKAUT Academic Calendar */
+@media print {
+  header,
+  nav,
+  footer,
+  .print\:hidden {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  main {
+    padding-top: 0 !important;
+  }
+  .cyber-panel {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+  }
+}

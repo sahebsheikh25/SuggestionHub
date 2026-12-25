@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 72" fill="none">
+  <rect x="4" y="4" width="64" height="64" rx="16" stroke="#FFFFFF" stroke-width="2"/>
+  <path d="M21 33C21 23.6112 27.7157 16 36 16C44.2843 16 51 23.6112 51 33" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+  <path d="M36 19.5L38.6 25.1L44.2 27.7L38.6 30.3L36 35.9L33.4 30.3L27.8 27.7L33.4 25.1L36 19.5Z" fill="#FFFFFF"/>
+  <path d="M15 33.5C15 31.8431 16.3431 30.5 18 30.5C24.8 30.5 31 33.4 34.8 38.2V51.4C30.8 47.2 24.5 44.8 17.6 44.8C16.1641 44.8 15 43.6359 15 42.2V33.5Z" fill="#FFFFFF"/>
+  <path d="M57 33.5C57 31.8431 55.6569 30.5 54 30.5C47.2 30.5 41 33.4 37.2 38.2V51.4C41.2 47.2 47.5 44.8 54.4 44.8C55.8359 44.8 57 43.6359 57 42.2V33.5Z" fill="#FFFFFF" fill-opacity="0.72"/>
+  <path d="M19 49.5C25.5 49.5 31.2 51.4 36 55C40.8 51.4 46.5 49.5 53 49.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+  <text x="84" y="38" font-family="Orbitron, Segoe UI, Arial, sans-serif" font-size="27" font-weight="800" letter-spacing="0.4" fill="#FFFFFF">SuggestionHub</text>
+  <text x="85" y="57" font-family="Share Tech Mono, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="3.2" fill="#FFFFFF" fill-opacity="0.82">POWERED BY SN SECURITY</text>
+</svg>

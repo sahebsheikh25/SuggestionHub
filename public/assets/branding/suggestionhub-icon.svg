@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="sh-icon-portal" x1="14" y1="8" x2="50" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF8A24"/>
+      <stop offset="50%" stop-color="#20D9FF"/>
+      <stop offset="100%" stop-color="#9875FF"/>
+    </linearGradient>
+    <linearGradient id="sh-icon-l" x1="8" y1="26" x2="31" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#20D9FF"/>
+      <stop offset="100%" stop-color="#9875FF"/>
+    </linearGradient>
+    <linearGradient id="sh-icon-r" x1="33" y1="26" x2="56" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFC15A"/>
+      <stop offset="100%" stop-color="#FF8A24"/>
+    </linearGradient>
+    <linearGradient id="sh-icon-spark" x1="32" y1="14" x2="32" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFC15A"/>
+      <stop offset="100%" stop-color="#20D9FF"/>
+    </linearGradient>
+  </defs>
+  <path d="M16 31C16 20.5066 23.1634 12 32 12C40.8366 12 48 20.5066 48 31" stroke="url(#sh-icon-portal)" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M32 16L35 22.5L41.5 25.5L35 28.5L32 35L29 28.5L22.5 25.5L29 22.5L32 16Z" fill="url(#sh-icon-spark)"/>
+  <path d="M8 31.5C8 29.567 9.567 28 11.5 28C19.2 28 26.2 31.2 30.8 36.8V51.2C26.2 46.4 19.2 43.8 11.2 43.8C9.43269 43.8 8 42.3673 8 40.6V31.5Z" fill="url(#sh-icon-l)"/>
+  <path d="M56 31.5C56 29.567 54.433 28 52.5 28C44.8 28 37.8 31.2 33.2 36.8V51.2C37.8 46.4 44.8 43.8 52.8 43.8C54.5673 43.8 56 42.3673 56 40.6V31.5Z" fill="url(#sh-icon-r)"/>
+  <path d="M13 49C20.5 49 27 51.1 32 55C37 51.1 43.5 49 51 49" stroke="url(#sh-icon-portal)" stroke-width="2.4" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,138 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, Info } from "lucide-react";
+import { SEMESTERS } from "@/config/site";
+import { DOMAINS, getDomainById } from "@/data/domains";
+import { INDIVIDUAL_PRODUCTS } from "@/data/products";
+import { getPackageForDomainSemester } from "@/data/packages";
+import { getSemesterOrdinal } from "@/data/catalog";
+import { ProductCard } from "@/components/products/ProductCard";
+import { PackageCard } from "@/components/packages/PackageCard";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { SelectionContextTracker } from "@/components/providers/SelectionContextTracker";
+import type { SemesterNumber } from "@/types/academic";
+
+export function generateStaticParams() {
+  const params: Array<{ domain: string; semester: string }> = [];
+  for (const domain of DOMAINS) {
+    for (const semester of SEMESTERS) {
+      params.push({ domain: domain.id, semester: String(semester) });
+    }
+  }
+  return params;
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ domain: string; semester: string }>;
+}): Promise<Metadata> {
+  const { domain: domainId, semester: semStr } = await params;
+  const domain = getDomainById(domainId);
+  const semester = Number(semStr);
+  if (!domain || !SEMESTERS.includes(semester as SemesterNumber)) {
+    return { title: "Semester Not Found" };
+  }
+  return {
+    title: `${domain.code} — Semester ${semester} Suggestions`,
+    description: `Browse MAKAUT B.Tech ${domain.code} ${getSemesterOrdinal(semester)} semester individual suggestions (₹29) and complete semester package (₹150).`,
+  };
+}
+
+export default async function DomainSemesterListingPage({
+  params,
+}: {
+  params: Promise<{ domain: string; semester: string }>;
+}) {
+  const { domain: domainId, semester: semStr } = await params;
+  const domain = getDomainById(domainId);
+  const semester = Number(semStr) as SemesterNumber;
+
+  if (!domain || !SEMESTERS.includes(semester)) {
+    notFound();
+  }
+
+  const products = INDIVIDUAL_PRODUCTS.filter(
+    (p) => p.domainId === domain.id && p.semester === semester
+  );
+  const pkg = getPackageForDomainSemester(domain.id, semester);
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <SelectionContextTracker department={domain.code} semester={semester} />
+
+      <div className="flex flex-wrap items-center gap-3 font-mono text-xs uppercase tracking-widest text-steel-400">
+        <Link
+          href={`/domains/${domain.id}`}
+          className="inline-flex items-center gap-1.5 transition-colors hover:text-cyan-neon"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" /> {domain.code}
+        </Link>
+        <span>/</span>
+        <span className="text-cyan-neon">Semester {semester}</span>
+      </div>
+
+      <div className="mt-6">
+        <SectionHeader
+          eyebrow={`${domain.code} • ${getSemesterOrdinal(semester)} Semester`}
+          title={`${domain.code} Semester ${semester}`}
+          highlight="Suggestions"
+          description={
+            products.length > 0
+              ? `Listing ${products.length} subject${products.length > 1 ? "s" : ""}. Note: this catalog does not represent the complete official MAKAUT curriculum, and subjects remain Coming Soon until their actual PDFs are published.`
+              : `Subject catalog for ${domain.code} Semester ${semester} has not yet been supplied. It will appear here once verified by SN Security.`
+          }
+        />
+      </div>
+
+      {products.length === 0 ? (
+        <div className="cyber-panel mt-10 p-12 text-center">
+          <p className="font-mono text-xs uppercase tracking-[0.22em] text-amber-300">
+            Coming Soon
+          </p>
+          <h2 className="mt-3 font-display text-xl uppercase tracking-wider text-white">
+            {domain.code} — Semester {semester} Catalog Pending
+          </h2>
+          <p className="mx-auto mt-3 max-w-lg text-base leading-relaxed text-steel-300">
+            We do not invent paper codes or subject lists. Subjects for {domain.code}{" "}
+            Semester {semester} will be published once verified data and real suggestion
+            PDFs are available.
+          </p>
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <Link href="/domains/cse-cs/7" className="cyber-btn-secondary py-3 text-xs">
+              View CSE-CS Sem 7
+            </Link>
+            <Link href="/domains/cse-ai/7" className="cyber-btn-secondary py-3 text-xs">
+              View CSE-AI Sem 7
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-10 space-y-12">
+          {pkg && (
+            <section>
+              <PackageCard pkg={pkg} />
+            </section>
+          )}
+
+          <section>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-xl font-bold uppercase tracking-wider text-white">
+                Individual Subject Suggestions ({products.length})
+              </h2>
+              <span className="flex items-center gap-1.5 font-mono text-xs text-steel-400">
+                <Info className="h-3.5 w-3.5 text-cyan-neon" /> ₹29 per subject
+              </span>
+            </div>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {products.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
