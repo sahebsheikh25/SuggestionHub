@@ -328,30 +328,6 @@ function renderArtwork(paperCode: string, ids: { cyan: string; violet: string; s
     );
   }
 
-  if (code === "PROJICB781") {
-    // Project I (SS)
-    return (
-      <g>
-        <circle cx="240" cy="108" r="76" fill={glowCyan} opacity="0.48" />
-        {/* Layered blueprint cards */}
-        <rect x="135" y="60" width="160" height="106" rx="10" fill="#09152e" stroke="#3b82f6" strokeWidth="2" opacity="0.7" />
-        <rect x="175" y="42" width="170" height="114" rx="12" fill="#0d1d3d" stroke="#00f0ff" strokeWidth="2.4" />
-        {/* Wireframe diagram inside blueprint */}
-        <rect x="195" y="60" width="44" height="30" rx="6" fill="rgba(0,240,255,0.2)" stroke="#00f0ff" strokeWidth="1.6" />
-        <rect x="281" y="60" width="44" height="30" rx="6" fill="rgba(139,92,246,0.22)" stroke="#a855f7" strokeWidth="1.6" />
-        <rect x="238" y="110" width="44" height="30" rx="6" fill="rgba(59,130,246,0.25)" stroke="#38bdf8" strokeWidth="1.6" />
-        <path
-          d="M239 75 H281 M217 90 L248 110 M303 90 L272 110"
-          stroke="#00f0ff"
-          strokeWidth="2"
-        />
-        {/* Check badge */}
-        <circle cx="348" cy="148" r="20" fill="#061026" stroke="#34d399" strokeWidth="2.6" />
-        <path d="M339 148 L346 155 L358 141" fill="none" stroke="#34d399" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-      </g>
-    );
-  }
-
   if (code === "OECICB701A") {
     // Soft Skill and Interpersonal Communication
     return (

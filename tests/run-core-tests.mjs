@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import { createRequire } from "node:module";
 import ts from "typescript";
 
@@ -157,15 +158,22 @@ try {
 
     assert.equal(cs7.length, 4);
     assert.deepEqual(
-      cs7.map((s) => s.paperCode),
-      ["PECICB701A", "PECICB702B", "PROJICB781", "OECICB701A"]
+      cs7.map((s) => [s.paperCode, s.paperName, s.paperType, s.department]),
+      [
+        ["PECICB701A", "Digital Forensics", "Theory", "CSE-CS"],
+        ["PECICB702B", "Malware Analysis", "Theory", "CSE-CS"],
+        ["HSMC701", "Project Management and Entrepreneurship", "Theory", "CSE-CS"],
+        ["OECICB701A", "Soft Skill and Interpersonal Communication", "Theory", "CSE-CS"],
+      ]
     );
-    for (const code of ["PEC-CS701B", "PEC-CS702E", "OECCS701B", "HSMC701"]) {
+    assert.equal(cs7.some((s) => s.paperCode === "PROJICB781"), false);
+    for (const code of ["PEC-CS701B", "PEC-CS702E", "OECCS701B"]) {
       assert.equal(cs7.some((s) => s.paperCode === code), false);
     }
 
     assert.equal(ai7.length, 4);
     assert.equal(cse7.filter((s) => s.paperCode === "HSMC701").length, 1);
+    assert.equal(cs7.filter((s) => s.paperCode === "HSMC701").length, 1);
     assert.equal(ai7.filter((s) => s.paperCode === "HSMC701").length, 1);
     assert.equal(INITIAL_SUBJECTS.every((s) => s.isPublished === false), true);
   });
@@ -841,6 +849,268 @@ try {
     ]);
     assert.equal(deduped.length, 1);
     assert.equal(deduped[0].name, "Same");
+  });
+
+  await test("Automated email delivery restores 4 verified CSE-CS IDs, blocks cross-dept HSMC701, verifies Drive PDFs, and enforces all safeguards", () => {
+    const helperCode = fs.readFileSync(
+      path.join(rootDir, "google-apps-script/order-status-endpoint.gs"),
+      "utf8"
+    );
+    const deliveryCode = fs.readFileSync(
+      path.join(rootDir, "google-apps-script/automated-pdf-delivery.gs"),
+      "utf8"
+    );
+    const auditCode = fs.readFileSync(
+      path.join(rootDir, "google-apps-script/audit-complete-pdfs.gs"),
+      "utf8"
+    );
+
+    // Ensure Micro mapping is completely removed from delivery script
+    assert.equal(deliveryCode.includes("MICRO_SUGGESTION_PDF_MAP"), false);
+    // Ensure referenced audit function actually exists in audit-complete-pdfs.gs
+    assert.equal(auditCode.includes("function auditSuggestionHubCompletePdfs()"), true);
+    // Ensure Orders script NEVER uses the separate Student Reviews Spreadsheet ID
+    assert.equal(deliveryCode.includes("11SBYUFNKHSAbZJpSJFfNyJHDbGe5FxuKKAjqtbXPtXQ"), false);
+
+    const headers = [
+      "Order Reference",
+      "Full Name",
+      "Department",
+      "Semester",
+      "Email Address",
+      "Product Type",
+      "Paper Codes",
+      "Payment Status",
+      "Delivery Status",
+      "Order Status",
+      "Last Updated",
+      "Admin Notes",
+    ];
+
+    const RESTORED_IDS = {
+      "7|PECICB701A": "1l-XefYvtqjrAKdIhmGMKFr3Q0HSVsnem",
+      "7|PECICB702B": "1cRUA0Wwe8-v3w0X8fmwo-ev5nRp8lJzN",
+      "7|OECICB701A": "1Wtb-p_aqUbXicYqlxggNuRJuL0hStFm9",
+      "7|HSMC701": "1eDQ9_gBiVSPdcNch1RVWFzbduR9zz7bh",
+    };
+
+    const createHarness = (initialRows, opts = {}) => {
+      const rows = initialRows.map((r) => [...r]);
+      const sentEmails = [];
+      const fetchedIds = [];
+      const logs = [];
+
+      const sheet = {
+        getSheetId: () => opts.sheetGid ?? 123456,
+        getLastColumn: () => headers.length,
+        getLastRow: () => rows.length + 1,
+        getRange: (row, col, numRows = 1, numCols = 1) => ({
+          getValues: () => {
+            const out = [];
+            for (let r = 0; r < numRows; r++) {
+              const source = row + r === 1 ? headers : rows[row + r - 2];
+              out.push(source.slice(col - 1, col - 1 + numCols));
+            }
+            return out;
+          },
+          setValue: (val) => {
+            if (row >= 2) rows[row - 2][col - 1] = val;
+          },
+          getSheet: () => sheet,
+          getRow: () => row,
+          getNumRows: () => numRows,
+          getColumn: () => col,
+          getNumColumns: () => numCols,
+        }),
+      };
+
+      const sandbox = {
+        console,
+        Logger: { log: (m) => logs.push(String(m)) },
+        LockService: {
+          getScriptLock: () => ({
+            tryLock: () => true,
+            releaseLock: () => {},
+          }),
+        },
+        SpreadsheetApp: {
+          flush: () => {},
+          getActiveSpreadsheet: () =>
+            opts.standalone ? null : { getName: () => "Orders", getSheets: () => [sheet] },
+          openById: (id) => ({
+            getName: () => `Opened:${id}`,
+            getSheets: () => [sheet],
+          }),
+        },
+        DriveApp: {
+          getFileById: (id) => {
+            fetchedIds.push(id);
+            if (opts.driveThrow) throw new Error(opts.driveThrow);
+            const override = opts.fileOverrides?.[id] || {};
+            if (override.throw) throw new Error(override.throw);
+            return {
+              getName: () => override.name || `${id}.pdf`,
+              isTrashed: () => Boolean(override.trashed),
+              getMimeType: () => override.mimeType ?? opts.mimeType ?? "application/pdf",
+              getSize: () => override.size ?? opts.fileSize ?? 102400,
+              getBlob: () => ({ name: override.name || `${id}.pdf` }),
+            };
+          },
+        },
+        MailApp: {
+          sendEmail: (payload) => {
+            if (opts.mailThrow) throw new Error(opts.mailThrow);
+            sentEmails.push(payload);
+          },
+        },
+      };
+
+      const ctx = vm.createContext(sandbox);
+      vm.runInContext(helperCode, ctx);
+      vm.runInContext(deliveryCode, ctx);
+      return { ctx, sheet, rows, sentEmails, fetchedIds, logs };
+    };
+
+    // 1. Default repo file restores EXACT 4 verified CSE-CS Drive IDs, leaves 6 CSE/CSE-AI empty,
+    //    and keeps cross-department HSMC701 sharing DISABLED by default
+    const cleanCtx = createHarness([]).ctx;
+    const mapKeys = Object.keys(cleanCtx.COMPLETE_SUGGESTION_PDF_MAP);
+    assert.equal(mapKeys.length, 10);
+    assert.equal(cleanCtx.HSMC701_EQUIVALENCE_CONFIRMED_, false);
+    assert.equal(cleanCtx.COMPLETE_SUGGESTION_PDF_MAP["7|HSMC701"].sharedAcrossDepartments, false);
+    assert.deepEqual(Array.from(cleanCtx.COMPLETE_SUGGESTION_PDF_MAP["7|HSMC701"].confirmedDepartments), ["CSE-CS"]);
+    for (const [k, expectedId] of Object.entries(RESTORED_IDS)) {
+      assert.equal(cleanCtx.COMPLETE_SUGGESTION_PDF_MAP[k].fileId, expectedId);
+    }
+    for (const k of mapKeys) {
+      if (!(k in RESTORED_IDS)) {
+        assert.equal(cleanCtx.COMPLETE_SUGGESTION_PDF_MAP[k].fileId, "", `Expected empty ID for ${k}`);
+      }
+    }
+
+    // 2. CSE-CS Sem 7 complete 4-subject package (using restored IDs + comma/semicolon/newline delimiters)
+    const h1 = createHarness([
+      ["SUG-CS-PKG", "Student CS", "CSE-CS", "7th Semester", "cs@example.com", "Complete Semester Package", "PECICB701A, PECICB702B; HSMC701\nOECICB701A", "Verified", "Pending", "Submitted", "", ""],
+    ]);
+    h1.ctx.onOrderStatusVerifiedEdit({ range: h1.sheet.getRange(2, 8, 1, 1) });
+    assert.equal(h1.sentEmails.length, 1);
+    assert.deepEqual(h1.fetchedIds, [
+      RESTORED_IDS["7|PECICB701A"],
+      RESTORED_IDS["7|PECICB702B"],
+      RESTORED_IDS["7|HSMC701"],
+      RESTORED_IDS["7|OECICB701A"],
+    ]);
+    assert.equal(h1.rows[0][8], "Delivered");
+    assert.equal(h1.rows[0][9], "Completed");
+    // Duplicate edit on Delivered row sends 0 emails
+    h1.ctx.onOrderStatusVerifiedEdit({ range: h1.sheet.getRange(2, 8, 1, 1) });
+    assert.equal(h1.sentEmails.length, 1);
+
+    // 3. Cross-department HSMC701 sharing is STRICTLY BLOCKED for CSE, CSE-AI, and unknown dept
+    const hCross = createHarness([
+      ["SUG-CSE-HSMC", "Student CSE", "CSE", "7", "cse@example.com", "Complete Subject Suggestion", "HSMC-701", "Verified", "Pending", "Submitted", "", ""],
+      ["SUG-AI-HSMC", "Student AI", "CSE-AI", "7th", "ai@example.com", "Complete Subject Suggestion", "HSMC701", "Verified", "Pending", "Submitted", "", ""],
+      ["SUG-NO-DEPT", "Student ?", "", "7", "u@example.com", "Complete Subject Suggestion", "HSMC701", "Verified", "Pending", "Submitted", "", ""],
+    ]);
+    hCross.ctx.onOrderStatusVerifiedEdit({ range: hCross.sheet.getRange(2, 8, 3, 1) });
+    assert.equal(hCross.sentEmails.length, 0);
+    assert.match(hCross.rows[0][11], /Cross-department sharing disabled/i);
+    assert.match(hCross.rows[1][11], /Cross-department sharing disabled/i);
+    assert.match(hCross.rows[2][11], /Missing department|Cross-department sharing disabled/i);
+
+    // 4. Explicit opt-in ONLY enables HSMC701 for explicitly confirmed departments
+    const hOptIn = createHarness([
+      ["SUG-CSE-HSMC2", "Student CSE", "CSE", "7", "cse@example.com", "Complete Subject Suggestion", "HSMC701", "Verified", "Pending", "Submitted", "", ""],
+      ["SUG-AI-HSMC2", "Student AI", "CSE-AI", "7", "ai@example.com", "Complete Subject Suggestion", "HSMC701", "Verified", "Pending", "Submitted", "", ""],
+    ]);
+    hOptIn.ctx.HSMC701_EQUIVALENCE_CONFIRMED_ = true;
+    hOptIn.ctx.COMPLETE_SUGGESTION_PDF_MAP["7|HSMC701"].sharedAcrossDepartments = true;
+    hOptIn.ctx.COMPLETE_SUGGESTION_PDF_MAP["7|HSMC701"].confirmedDepartments = ["CSE-CS", "CSE"];
+    hOptIn.ctx.onOrderStatusVerifiedEdit({ range: hOptIn.sheet.getRange(2, 8, 2, 1) });
+    assert.equal(hOptIn.sentEmails.length, 1);
+    assert.equal(hOptIn.sentEmails[0].to, "cse@example.com");
+    assert.match(hOptIn.rows[1][11], /Cross-department sharing disabled/i);
+
+    // 5. Partial package missing ONE Complete PDF sends ZERO partial emails & flags MANUAL REVIEW
+    const hPartial = createHarness([
+      ["SUG-CSE-PKG", "Student CSE", "CSE", "7", "cse@example.com", "Complete Semester Package", "PECCS701B, HSMC701", "Verified", "Pending", "Submitted", "", ""],
+    ]);
+    hPartial.ctx.onOrderStatusVerifiedEdit({ range: hPartial.sheet.getRange(2, 8, 1, 1) });
+    assert.equal(hPartial.sentEmails.length, 0);
+    assert.equal(hPartial.rows[0][8], "Pending");
+    assert.match(hPartial.rows[0][11], /MANUAL REVIEW REQUIRED/);
+    assert.match(hPartial.rows[0][11], /PEC-CS701B/); // formatting alias resolved!
+
+    // 6. Unaliased different paper code NEVER auto-maps to HSMC701
+    const hAlias = createHarness([
+      ["SUG-BAD-CODE", "Student X", "CSE-CS", "7", "x@example.com", "Complete Subject Suggestion", "PROJICB781", "Verified", "Pending", "Submitted", "", ""],
+    ]);
+    hAlias.ctx.onOrderStatusVerifiedEdit({ range: hAlias.sheet.getRange(2, 8, 1, 1) });
+    assert.equal(hAlias.sentEmails.length, 0);
+    assert.match(hAlias.rows[0][11], /No verified Complete PDF entry or alias/);
+
+    // 7. Pre-send Drive error rolls Processing back to Pending safely
+    const hPre = createHarness(
+      [["SUG-PRE-ERR", "Student P", "CSE-CS", "7", "p@example.com", "Complete Subject Suggestion", "PECICB701A", "Verified", "Pending", "Submitted", "", ""]],
+      { driveThrow: "Access denied: DriveApp" }
+    );
+    hPre.ctx.onOrderStatusVerifiedEdit({ range: hPre.sheet.getRange(2, 8, 1, 1) });
+    assert.equal(hPre.sentEmails.length, 0);
+    assert.equal(hPre.rows[0][8], "Pending");
+    assert.match(hPre.rows[0][11], /Pre-send error/);
+
+    // 8. Ambiguous MailApp error DURING send keeps Processing lock (never auto-retries!)
+    const hAmbig = createHarness(
+      [["SUG-AMBIG", "Student A", "CSE-CS", "7", "a@example.com", "Complete Subject Suggestion", "PECICB701A", "Verified", "Pending", "Submitted", "", ""]],
+      { mailThrow: "Connection reset during send" }
+    );
+    hAmbig.ctx.onOrderStatusVerifiedEdit({ range: hAmbig.sheet.getRange(2, 8, 1, 1) });
+    assert.equal(hAmbig.sentEmails.length, 0);
+    assert.equal(hAmbig.rows[0][8], "Processing");
+    assert.match(hAmbig.rows[0][11], /AMBIGUOUS SEND/);
+
+    // 9. Already Processing row skipped (duplicate guard)
+    const hProc = createHarness([
+      ["SUG-PROC", "Student R", "CSE-CS", "7", "r@example.com", "Complete Subject Suggestion", "HSMC701", "Verified", "Processing", "Under Verification", "", ""],
+    ]);
+    hProc.ctx.onOrderStatusVerifiedEdit({ range: hProc.sheet.getRange(2, 8, 1, 1) });
+    assert.equal(hProc.sentEmails.length, 0);
+
+    // 10. Standalone guard fails loudly when no Spreadsheet ID and no active sheet
+    const hStandalone = createHarness([], { standalone: true });
+    assert.throws(() => hStandalone.ctx.previewOrderDeliveryMatches(), /ORDER_SPREADSHEET_ID_/);
+
+    // 11. Read-only verifyConfiguredDrivePdfIds() checks real, non-trashed, application/pdf files
+    const hVerifyOk = createHarness([
+      ["SUG-PREV", "Student V", "CSE-CS", "7", "v@example.com", "Complete Subject Suggestion", "PECICB701A", "Verified", "Pending", "Submitted", "", ""],
+    ]);
+    const okSummary = hVerifyOk.ctx.verifyConfiguredDrivePdfIds();
+    assert.equal(okSummary.total, 10);
+    assert.equal(okSummary.configured, 4);
+    assert.equal(okSummary.passed, 4);
+    assert.equal(okSummary.failed, 0);
+    assert.equal(okSummary.missing, 6);
+    assert.equal(hVerifyOk.sentEmails.length, 0);
+
+    const hVerifyBad = createHarness([], {
+      fileOverrides: {
+        [RESTORED_IDS["7|PECICB701A"]]: { trashed: true },
+        [RESTORED_IDS["7|PECICB702B"]]: { mimeType: "text/plain" },
+      },
+    });
+    const badSummary = hVerifyBad.ctx.verifyConfiguredDrivePdfIds();
+    assert.equal(badSummary.passed, 2);
+    assert.equal(badSummary.failed, 2);
+    assert.equal(hVerifyBad.sentEmails.length, 0);
+
+    // 12. Read-only preview & readiness audit report exact CSE-CS FULL / CSE & CSE-AI NOT READY
+    hVerifyOk.ctx.previewOrderDeliveryMatches();
+    hVerifyOk.ctx.auditCompletePdfReadiness();
+    assert.equal(hVerifyOk.sentEmails.length, 0);
+    assert.equal(hVerifyOk.logs.some((l) => l.includes("CSE-CS Semester 7 -> FULL SUPPORT")), true);
+    assert.equal(hVerifyOk.logs.some((l) => l.includes("CSE Semester 7 -> NOT READY")), true);
+    assert.equal(hVerifyOk.logs.some((l) => l.includes("CSE-AI Semester 7 -> NOT READY")), true);
+    assert.equal(hVerifyOk.logs.some((l) => l.includes("PECICB701A -> Digital Forensics")), true);
   });
 
   console.log(`\nALL ${passed} CORE TESTS PASSED.`);

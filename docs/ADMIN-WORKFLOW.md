@@ -67,25 +67,22 @@ Configure **Data → Data validation → Dropdown** on the status columns:
 ## 3. Exact 6-Step Owner Workflow
 
 1. Search the Sheet by **Order Reference**.
-2. Confirm actual UPI credit in your bank/UPI app for the exact amount (`₹29` Complete Subject Suggestion + FREE Micro / `₹149` Complete Semester Bundle + FREE Micros).
+2. Confirm actual UPI credit in your bank/UPI app for the exact amount (`₹29` Complete Subject Suggestion / `₹149` Complete Semester Bundle).
 3. Set **Payment Status** → `Verified` (or `Rejected`).
 4. Only when `Payment Status === Verified`, set **Delivery Status** → `Processing` (or let the installable email trigger deliver automatically).
-5. Verify **BOTH** separate PDFs are attached for every purchased subject:
-   - Complete Subject Suggestion PDF (`COMPLETE_SUGGESTION_PDF_MAP`)
-   - FREE Micro Suggestion PDF (`MICRO_SUGGESTION_PDF_MAP`)
-   **Never** send a Complete Suggestion PDF in place of a Micro PDF.
-6. Only after ALL required PDFs are successfully dispatched, set **Delivery Status** → `Delivered` (and **Order Status** → `Completed`).
+5. Dispatch the **Complete Subject Suggestion PDF** (`COMPLETE_SUGGESTION_PDF_MAP`) for every purchased subject. *(Micro Suggestion PDFs are NOT sent automatically by the email script at this stage; website display of FREE Micro Suggestions remains unchanged.)*
+6. Only after ALL required Complete PDFs are successfully dispatched, set **Delivery Status** → `Delivered` (and **Order Status** → `Completed`).
 
 ---
 
-## 4. Automated Dual-PDF Email Delivery (`automated-pdf-delivery.gs`)
+## 4. Automated Complete-PDF Email Delivery (`automated-pdf-delivery.gs`)
 
 - Keep `google-apps-script/order-status-endpoint.gs` intact as your read-only `doGet` web app.
 - Add `google-apps-script/automated-pdf-delivery.gs` as a second script file inside the **same** Apps Script project.
 - Do **not** rename any existing Google Sheet column headers (`Order Reference`, `Full Name`, `Department`, `Semester`, `Academic Year`, `Mobile Number`, `Email Address`, `Product Type`, `Selected Subjects`, `Paper Codes`, `Total Amount`, `Payment Method`, `UTR`, `Payment Status`, `Delivery Status`, `Order Timestamp`).
-- Fill in **strictly separate private Google Drive File IDs** for:
-  - `COMPLETE_SUGGESTION_PDF_MAP` (all 12 ₹29 Complete Subject Suggestion PDFs)
-  - `MICRO_SUGGESTION_PDF_MAP` (all 12 separate 4–5 page FREE Micro Suggestion PDFs)
+- Fill in private Google Drive File IDs for `COMPLETE_SUGGESTION_PDF_MAP` (all 12 Complete Subject Suggestion PDFs, including `CSE-CS|7|HSMC701`).
+- **Micro Suggestion PDFs are excluded from automated email delivery at this stage** — a missing Micro PDF never blocks an order email.
 - Add an **installable `On edit` trigger** calling `onOrderStatusVerifiedEdit` (simple `onEdit` triggers cannot call `MailApp` or `DriveApp`).
-- If **any** required Complete or Micro File ID is missing (or accidentally duplicates the Complete File ID), the script aborts the entire email, leaves `Delivery Status` unchanged, and logs the exact missing key(s) in `Admin Notes`.
+- If **any** required Complete File ID is missing, trashed, not `application/pdf`, or exceeds the 24 MB safety cap (or if `MailApp.sendEmail` throws), the script aborts the entire email, rolls `Delivery Status` back to `Pending` (never marks `Delivered`), and logs the exact error in `Admin Notes`.
+- Duplicate sends are prevented via `LockService`, `Processing` row claim, and `Delivered` skip checks.
 - Drive files stay **Restricted/private** — the script attaches PDF blobs directly without exposing any public Drive link.

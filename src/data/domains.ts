@@ -34,8 +34,8 @@ export const DOMAINS: Domain[] = [
     shortName: "CSE-CS",
     subtitle: "Cyber Security & Forensics Track",
     description:
-      "Structured MAKAUT B.Tech CSE (Cyber Security) catalog covering digital forensics, malware analysis, project work, and communication. Initial Semester 7 subjects are listed.",
-    focusAreas: ["Digital Forensics", "Malware Analysis", "Project I"],
+      "Structured MAKAUT B.Tech CSE (Cyber Security) catalog covering digital forensics, malware analysis, project management & entrepreneurship (PM&E), and communication. Initial Semester 7 subjects are listed.",
+    focusAreas: ["Digital Forensics", "Malware Analysis", "PM&E"],
     accentColor: "cyan",
     accentHex: "#00f0ff",
     secondaryHex: "#8b5cf6",

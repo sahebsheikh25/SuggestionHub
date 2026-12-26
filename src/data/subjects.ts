@@ -6,7 +6,7 @@ import type { Subject } from "@/types/academic";
  * Strict rules enforced:
  * 1. Exact paper codes, paper names, paper types, and sequence preserved.
  * 2. Regular CSE, CSE-CS, and CSE-AI are strictly separate.
- * 3. HSMC701 appears independently in both Regular CSE Sem 7 and CSE-AI Sem 7
+ * 3. HSMC701 appears independently in Regular CSE Sem 7, CSE-CS Sem 7, and CSE-AI Sem 7
  *    (never duplicated inside the same domain + semester).
  * 4. Do NOT assume these are complete official MAKAUT curricula.
  * 5. `isPublished` MUST remain `false` until the actual owner-supplied PDF
@@ -142,23 +142,23 @@ export const INITIAL_SUBJECTS: Subject[] = [
     ],
   },
   {
-    id: "cse-cs-sem7-projicb781",
+    id: "cse-cs-sem7-hsmc701",
     domainId: "cse-cs",
     department: "CSE-CS",
     semester: 7,
-    paperCode: "PROJICB781",
-    paperName: "Project I",
-    paperType: "SS",
+    paperCode: "HSMC701",
+    paperName: "Project Management and Entrepreneurship",
+    paperType: "Theory",
     isPublished: false,
     privateAssetNote: "Awaiting owner-supplied PDF (store privately, never in public/).",
     description:
-      "MAKAUT B.Tech CSE-CS Semester 7 Sessional paper — Project I. Suggestion PDF will be published once supplied and verified by SN Security.",
+      "MAKAUT B.Tech CSE-CS Semester 7 Theory paper — Project Management and Entrepreneurship (PM&E). Suggestion PDF will be published once supplied and verified by SN Security.",
     addedAt: "2026-12-07",
     scopeNotes: [
       "Department: CSE-CS (Cyber Security)",
       "Semester: 7th Semester",
-      "Paper Type: SS",
-      "Delivery: Manual PDF delivery via Email or WhatsApp after payment verification",
+      "Paper Type: Theory",
+      "Independent listing from Regular CSE and CSE-AI HSMC701",
     ],
   },
   {
