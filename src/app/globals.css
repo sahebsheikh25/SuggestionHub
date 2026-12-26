@@ -22,8 +22,15 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 5.25rem;
   background-color: #03050a;
   overflow-x: clip;
+}
+
+@media (max-width: 1023px) {
+  html {
+    scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+  }
 }
 
 body {
@@ -74,13 +81,33 @@ html[data-intro-pending="1"] .app-shell {
 @layer components {
   /* Balanced fluid typography scale using CSS clamp() */
   .type-hero {
-    font-size: clamp(1.7rem, 1.3rem + 1.8vw, 2.75rem);
-    line-height: 1.12;
+    font-size: clamp(1.65rem, 1.28rem + 1.8vw, 2.75rem);
+    line-height: 1.24;
   }
 
   .type-h2 {
-    font-size: clamp(1.3rem, 1.1rem + 0.9vw, 1.95rem);
-    line-height: 1.18;
+    font-size: clamp(1.28rem, 1.08rem + 0.9vw, 1.95rem);
+    line-height: 1.28;
+  }
+
+  @media (min-width: 1024px) {
+    .type-hero {
+      line-height: 1.15;
+    }
+    .type-h2 {
+      line-height: 1.2;
+    }
+  }
+
+  /* Guarantee scrollable content & footer clear the fixed bottom nav + home indicator */
+  .mobile-nav-clearance {
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+  }
+
+  @media (min-width: 1024px) {
+    .mobile-nav-clearance {
+      padding-bottom: 0;
+    }
   }
 
   .type-h3 {

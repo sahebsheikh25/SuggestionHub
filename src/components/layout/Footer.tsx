@@ -93,7 +93,7 @@ export function Footer() {
   const letters = BRAND.name.split("");
 
   return (
-    <footer className="relative mt-20 overflow-hidden border-t border-[#FF8A24]/25 bg-[#050914] pb-24 lg:mt-24 lg:pb-0">
+    <footer className="mobile-nav-clearance relative mt-16 overflow-hidden border-t border-[#FF8A24]/25 bg-[#050914] lg:mt-24">
       {/* Subtle animated top gradient rail */}
       <div
         aria-hidden="true"
@@ -150,13 +150,22 @@ export function Footer() {
                 </motion.div>
               </div>
 
-              <div>
-                {/* Letter-by-letter reveal + traveling orange/cyan gradient */}
+              <div className="min-w-0">
+                {/* Mobile: smooth single-layer reveal (zero character overlap); Desktop: letter-by-letter */}
                 <p
                   aria-label={BRAND.name}
-                  className="font-display text-xl font-black tracking-[0.04em] sm:text-2xl"
+                  className="font-display text-[clamp(1.15rem,5vw,1.5rem)] font-black leading-tight tracking-[0.03em] sm:tracking-[0.04em]"
                 >
-                  <span className="inline-flex bg-[linear-gradient(90deg,#FF8A24,#FFC15A,#20D9FF,#FF8A24)] bg-[length:220%_100%] bg-clip-text text-transparent animate-border-flow">
+                  <motion.span
+                    initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{ duration: 0.45, ease: "easeOut" }}
+                    className="inline-block bg-[linear-gradient(90deg,#FF8A24,#FFC15A,#20D9FF,#FF8A24)] bg-[length:220%_100%] bg-clip-text text-transparent animate-border-flow sm:hidden"
+                  >
+                    {BRAND.name}
+                  </motion.span>
+                  <span className="hidden bg-[linear-gradient(90deg,#FF8A24,#FFC15A,#20D9FF,#FF8A24)] bg-[length:220%_100%] bg-clip-text text-transparent animate-border-flow sm:inline-flex">
                     {letters.map((char, idx) => (
                       <motion.span
                         key={`${char}-${idx}`}

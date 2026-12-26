@@ -379,9 +379,23 @@ export function KnowledgePortalIntro() {
 
                 <p
                   aria-label={BRAND.name}
-                  className="font-display text-3xl font-black tracking-[0.05em] sm:text-5xl"
+                  className="font-display text-[clamp(1.7rem,7.2vw,3rem)] font-black leading-tight tracking-[0.04em] sm:tracking-[0.05em]"
                 >
-                  <span className="inline-flex bg-gradient-to-r from-[#FF8A24] via-[#FFC15A] to-[#20D9FF] bg-clip-text text-transparent">
+                  <motion.span
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={
+                      contentReady ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }
+                    }
+                    transition={{
+                      duration: 0.45,
+                      delay: contentReady ? 3.05 : 0,
+                      ease: "easeOut",
+                    }}
+                    className="inline-block bg-gradient-to-r from-[#FF8A24] via-[#FFC15A] to-[#20D9FF] bg-clip-text text-transparent sm:hidden"
+                  >
+                    {BRAND.name}
+                  </motion.span>
+                  <span className="hidden bg-gradient-to-r from-[#FF8A24] via-[#FFC15A] to-[#20D9FF] bg-clip-text text-transparent sm:inline-flex">
                     {letters.map((char, idx) => (
                       <motion.span
                         key={`${char}-${idx}`}

@@ -137,15 +137,9 @@ export function HeroSection() {
           </span>
         </div>
 
-        {/* SuggestionHub title — crisp orange → gold → cyan gradient with refined 3D depth */}
-        <h1 className="hero-reveal relative mt-5 font-display text-[clamp(2rem,1.35rem+3vw,3.9rem)] font-black leading-[1.08] tracking-[0.04em] sm:tracking-[0.06em]">
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 select-none text-[#090D18]/80 [transform:translate3d(0,4px,0)]"
-          >
-            {BRAND.name}
-          </span>
-          <span className="relative bg-gradient-to-r from-[#FF8A24] via-[#FFC15A] to-[#20D9FF] bg-clip-text text-transparent [filter:drop-shadow(0_2px_0_rgba(9,13,24,0.85))_drop-shadow(0_0_20px_rgba(255,138,36,0.28))_drop-shadow(0_0_26px_rgba(32,217,255,0.2))]">
+        {/* SuggestionHub title — single crisp gradient layer (no duplicate overlapping span) */}
+        <h1 className="hero-reveal relative mt-5 font-display text-[clamp(1.95rem,1.35rem+3vw,3.9rem)] font-black leading-[1.18] tracking-[0.03em] sm:leading-[1.1] sm:tracking-[0.06em]">
+          <span className="inline-block bg-gradient-to-r from-[#FF8A24] via-[#FFC15A] to-[#20D9FF] bg-clip-text text-transparent [filter:drop-shadow(0_3px_0_rgba(9,13,24,0.9))_drop-shadow(0_0_20px_rgba(255,138,36,0.28))_drop-shadow(0_0_26px_rgba(32,217,255,0.2))]">
             {BRAND.name}
           </span>
         </h1>

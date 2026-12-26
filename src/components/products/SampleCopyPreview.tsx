@@ -533,16 +533,16 @@ export function SampleCopyPreview({
                   href={samplePdfUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="cyber-btn-secondary min-h-[46px] touch-manipulation px-4 py-2.5 text-xs"
+                  className="cyber-btn-secondary min-h-[46px] touch-manipulation whitespace-nowrap px-3 py-2.5 text-[11px] sm:px-4 sm:text-xs"
                 >
-                  <ExternalLink className="h-4 w-4" /> Open PDF
+                  <ExternalLink className="h-4 w-4 shrink-0" /> Open PDF
                 </a>
                 <a
                   href={samplePdfUrl}
                   download={downloadFileName}
-                  className="inline-flex min-h-[46px] touch-manipulation items-center justify-center gap-2 rounded-xl border border-white/20 bg-navy-900/80 px-4 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.08em] text-[#F5F7FF] transition-colors hover:border-[#FF8A24]/60 hover:text-[#FFAA45]"
+                  className="inline-flex min-h-[46px] touch-manipulation items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-white/20 bg-navy-900/80 px-3 py-2.5 font-display text-[11px] font-semibold uppercase tracking-[0.06em] text-[#F5F7FF] transition-colors hover:border-[#FF8A24]/60 hover:text-[#FFAA45] sm:gap-2 sm:px-4 sm:text-xs sm:tracking-[0.08em]"
                 >
-                  <Download className="h-4 w-4" /> Download
+                  <Download className="h-4 w-4 shrink-0" /> Download
                 </a>
               </div>
             </div>

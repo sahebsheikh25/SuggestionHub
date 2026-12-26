@@ -115,7 +115,7 @@ export function SampleBookletShowcase() {
               </span>
               <h2
                 id="sample-showcase-heading"
-                className="type-h2 mt-3.5 scroll-mt-24 font-display font-extrabold tracking-wide text-[#F5F7FF] sm:mt-4"
+                className="type-h2 mt-3.5 scroll-mt-24 break-words font-display font-extrabold tracking-wide text-[#F5F7FF] sm:mt-4"
               >
                 Explore a Sample{" "}
                 <span className="bg-gradient-to-r from-[#FF8A24] via-[#20D9FF] to-[#9875FF] bg-clip-text text-transparent">
@@ -134,7 +134,7 @@ export function SampleBookletShowcase() {
               <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#B8C3D9] sm:text-[11px]">
                 Choose Verified Subject PDF
               </p>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                 {items.map((entry, idx) => {
                   const active = idx === subjectIdx;
                   return (
@@ -143,7 +143,7 @@ export function SampleBookletShowcase() {
                       type="button"
                       onClick={() => selectSubject(idx)}
                       className={cn(
-                        "min-h-[40px] touch-manipulation rounded-xl border px-3 py-2 text-left font-mono text-xs font-semibold transition-all duration-200",
+                        "min-h-[44px] w-full touch-manipulation rounded-xl border px-3.5 py-2.5 text-left font-mono text-xs font-semibold leading-snug transition-all duration-200 sm:w-auto",
                         active
                           ? "border-[#FF8A24] bg-gradient-to-r from-[#FF8A24]/20 via-[#20D9FF]/15 to-[#9875FF]/15 text-[#F5F7FF] shadow-[0_0_20px_rgba(255,138,36,0.22)]"
                           : "border-white/15 bg-[#050914]/80 text-[#B8C3D9] hover:border-[#20D9FF]/50 hover:text-white"
