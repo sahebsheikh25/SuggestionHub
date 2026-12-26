@@ -5,6 +5,7 @@ import { INDIVIDUAL_PRODUCTS } from "@/data/products";
 import { HeroSection } from "@/components/hero/HeroSection";
 import { KnowledgePortalIntro } from "@/components/hero/KnowledgePortalIntro";
 import { ExamPrepBanner } from "@/components/ui/ExamPrepBanner";
+import { SampleBookletShowcase } from "@/components/home/SampleBookletShowcase";
 import { DomainCards } from "@/components/domains/DomainCards";
 import { SemesterExplorer } from "@/components/semesters/SemesterExplorer";
 import { ProductCard } from "@/components/products/ProductCard";
@@ -24,6 +25,9 @@ export default function HomePage() {
 
       {/* Exam-Focused Preparation Highlight Banner (honest fallback — no unverified %) */}
       <ExamPrepBanner />
+
+      {/* Realistic Pure-White A4 Sample Booklet Showcase */}
+      <SampleBookletShowcase />
 
       {/* Domain Portal Section */}
       <section

@@ -1,22 +1,37 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Package, ShoppingBag, Trash2, X } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useCart } from "@/hooks/useCart";
 import { formatINR } from "@/lib/pricing";
 
 export function CartDrawer() {
+  const pathname = usePathname();
   const { cart, isDrawerOpen, closeDrawer, removeFromCart } = useCart();
+  const prevOverflowRef = useRef<string>("");
+
+  // Close drawer cleanly on route change (including browser Back/Forward)
+  useEffect(() => {
+    closeDrawer();
+  }, [pathname, closeDrawer]);
 
   useEffect(() => {
     if (!isDrawerOpen) return;
+    if (document.body.style.overflow !== "hidden") {
+      prevOverflowRef.current = document.body.style.overflow;
+    }
+    document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeDrawer();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflowRef.current;
+      window.removeEventListener("keydown", onKey);
+    };
   }, [isDrawerOpen, closeDrawer]);
 
   return (
@@ -24,22 +39,25 @@ export function CartDrawer() {
       {isDrawerOpen && (
         <>
           <motion.div
+            key="cart-drawer-backdrop"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, pointerEvents: "none" }}
+            transition={{ duration: 0.18 }}
             onClick={closeDrawer}
-            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm"
+            className="fixed inset-0 z-[60] bg-black/75"
           />
 
           <motion.aside
+            key="cart-drawer-panel"
             role="dialog"
             aria-modal="true"
             aria-label="Shopping Cart"
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
-            exit={{ x: "100%" }}
-            transition={{ type: "spring", stiffness: 320, damping: 32 }}
-            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-cyan-neon/25 bg-void/95 shadow-glass backdrop-blur-2xl"
+            exit={{ x: "100%", pointerEvents: "none" }}
+            transition={{ type: "spring", stiffness: 360, damping: 36 }}
+            className="fixed inset-y-0 right-0 z-[61] flex w-full max-w-md flex-col border-l border-cyan-neon/25 bg-[#050914] shadow-glass"
           >
             <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
               <div className="flex items-center gap-2.5">

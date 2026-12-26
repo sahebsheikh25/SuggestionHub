@@ -2,7 +2,6 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { ArrowUpRight, BrainCircuit, Cpu, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
@@ -81,14 +80,21 @@ function FallbackPortal({ domain }: { domain: Domain }) {
 }
 
 function TiltDomainCard({ domain, index }: { domain: Domain; index: number }) {
-  const router = useRouter();
   const prefersReduced = usePrefersReducedMotion();
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+  const [tilt, setTilt] = useState<{ rx: number; ry: number } | null>(null);
   const [hovered, setHovered] = useState(false);
-  const [zooming, setZooming] = useState(false);
   const [inView, setInView] = useState(false);
+  const [canUse3D, setCanUse3D] = useState(false);
   const cardRef = useRef<HTMLAnchorElement>(null);
   const stats = getDomainStats(domain.id);
+
+  // Enable WebGL portal scenes only on wider screens to prevent mobile GPU context crashes
+  useEffect(() => {
+    const update = () => setCanUse3D(window.innerWidth >= 640);
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
 
   // Lazy-mount each portal's WebGL canvas only when scrolled into view
   useEffect(() => {
@@ -109,6 +115,9 @@ function TiltDomainCard({ domain, index }: { domain: Domain; index: number }) {
 
   const handleMouseMove = (event: MouseEvent<HTMLAnchorElement>) => {
     if (prefersReduced) return;
+    if (typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches) {
+      return;
+    }
     const rect = event.currentTarget.getBoundingClientRect();
     const x = (event.clientX - rect.left) / rect.width;
     const y = (event.clientY - rect.top) / rect.height;
@@ -119,19 +128,8 @@ function TiltDomainCard({ domain, index }: { domain: Domain; index: number }) {
   };
 
   const resetTilt = () => {
-    setTilt({ rx: 0, ry: 0 });
+    setTilt(null);
     setHovered(false);
-  };
-
-  const handleCardClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (prefersReduced || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) {
-      return;
-    }
-    event.preventDefault();
-    setZooming(true);
-    window.setTimeout(() => {
-      router.push(`/domains/${domain.id}`);
-    }, 180);
   };
 
   const style = DOMAIN_STYLES[domain.id];
@@ -147,32 +145,35 @@ function TiltDomainCard({ domain, index }: { domain: Domain; index: number }) {
       <Link
         ref={cardRef}
         href={`/domains/${domain.id}`}
-        onClick={handleCardClick}
         onMouseEnter={() => setHovered(true)}
         onMouseMove={handleMouseMove}
         onMouseLeave={resetTilt}
-        style={{
-          transform: `perspective(1000px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) scale(${zooming ? 1.03 : 1})`,
-        }}
+        style={
+          tilt
+            ? {
+                transform: `perspective(1000px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+              }
+            : undefined
+        }
         className={cn(
-          "card-3d-tilt group relative isolate flex h-full flex-col justify-between overflow-hidden rounded-2xl border p-5 backdrop-blur-xl transition-all duration-300 ease-out sm:p-6",
-          style.cardGlow,
-          zooming && "border-[#FF8A24]/70 opacity-90"
+          "group relative isolate flex h-full touch-manipulation flex-col justify-between overflow-hidden rounded-2xl border p-5 transition-all duration-300 ease-out active:scale-[0.99] sm:p-6",
+          tilt && "card-3d-tilt",
+          style.cardGlow
         )}
       >
         <div>
-          {/* ACTUAL REAL THREE.JS 3D PORTAL OBJECT */}
+          {/* ACTUAL REAL THREE.JS 3D PORTAL OBJECT (desktop/tablet; crisp fallback on phones) */}
           <div
             className={cn(
               "relative aspect-[16/10] w-full overflow-hidden rounded-xl border sm:aspect-[16/12]",
               style.stageBg
             )}
           >
-            {inView ? (
+            {inView && canUse3D ? (
               <WebGLErrorBoundary fallback={<FallbackPortal domain={domain} />}>
                 <DomainPortal3D
                   domainId={domain.id}
-                  hovered={hovered || zooming}
+                  hovered={hovered}
                   reducedMotion={prefersReduced}
                 />
               </WebGLErrorBoundary>

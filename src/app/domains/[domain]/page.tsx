@@ -100,7 +100,13 @@ export default async function DomainDetailPage({
                   </span>
                   <AvailabilityBadge
                     available={isReady}
-                    label={isReady ? "Available" : "Coming Soon"}
+                    label={
+                      isReady
+                        ? "PDFs Ready"
+                        : subjects.length > 0
+                          ? "Order Open • PDFs Pending"
+                          : "Coming Soon"
+                    }
                   />
                 </div>
                 <h3 className="mt-3 font-display text-base font-bold uppercase tracking-wider text-white">

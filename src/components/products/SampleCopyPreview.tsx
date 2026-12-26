@@ -6,282 +6,57 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
   AlertTriangle,
-  ArrowRight,
   BookOpen,
   Check,
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Download,
+  ExternalLink,
   Eye,
   FileText,
-  Lightbulb,
   Loader2,
   Maximize2,
   Minimize2,
+  RotateCcw,
+  ScrollText,
   ShieldCheck,
   Sparkles,
+  Square,
   X,
   Zap,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { BRAND } from "@/config/site";
 import { useCart } from "@/hooks/useCart";
 import { formatINR } from "@/lib/pricing";
-import { ExamHighlightBadge } from "@/components/ui/ExamHighlightBadge";
+import { PdfCanvasViewer } from "@/components/ui/PdfCanvasViewer";
 import type { IndividualProduct } from "@/types/product";
-import type { SampleUnit, SubjectSampleCopy } from "@/types/sample";
+import type { SubjectSampleCopy } from "@/types/sample";
 
-const TOTAL_PAGES = 4;
-const ZOOM_STEPS = [75, 90, 100, 115, 130, 150] as const;
+const PAGE_LABELS = [
+  "Cover",
+  "Overview",
+  "Short Q&A",
+  "Unit 1",
+  "Unit 2",
+  "Solved",
+  "Practice",
+  "Revision",
+] as const;
 
-function CoverPage({ sample }: { sample: SubjectSampleCopy }) {
-  return (
-    <article className="relative flex min-h-[52vh] flex-col justify-between font-sans text-[1em] text-[#F5F7FF]">
-      {/* Visible watermark ribbon */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FF8A24]/55 bg-[#FF8A24]/15 px-3 py-1 text-[0.72em] font-bold uppercase tracking-[0.14em] text-[#FFAA45]">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-          SAMPLE COPY — FORMAT DEMONSTRATION
-        </span>
-        <span className="font-mono text-[0.72em] uppercase tracking-widest text-[#20D9FF]">
-          {sample.department} • SEM {sample.semester}
-        </span>
-      </div>
+const ZOOM_STEPS = [
+  { label: "Fit", scale: 1 },
+  { label: "115%", scale: 1.15 },
+  { label: "135%", scale: 1.35 },
+  { label: "160%", scale: 1.6 },
+  { label: "200%", scale: 2 },
+] as const;
 
-      {/* Center hero title block with subject-specific accent */}
-      <div
-        className="my-6 rounded-2xl border border-white/15 p-6 sm:p-8"
-        style={{
-          background: `linear-gradient(135deg, ${sample.primaryHex}24 0%, #090D18 58%, ${sample.secondaryHex}1f 100%)`,
-        }}
-      >
-        <div
-          className="mb-4 h-1.5 w-24 rounded-full"
-          style={{
-            background: `linear-gradient(90deg, ${sample.primaryHex}, ${sample.secondaryHex})`,
-          }}
-        />
-        <p className="font-mono text-[0.82em] font-bold uppercase tracking-[0.2em] text-[#FFAA45]">
-          {sample.paperCode} • {sample.paperType}
-        </p>
-        <h3 className="mt-2 font-display text-[1.75em] font-black uppercase leading-tight tracking-wide text-[#F5F7FF]">
-          {sample.paperName}
-        </h3>
-        <p className="mt-2 text-[1em] text-[#B8C3D9]">{sample.subtitle}</p>
-
-        <div className="mt-6 grid gap-2.5 sm:grid-cols-3">
-          {sample.units.map((u) => (
-            <div
-              key={u.unitNumber}
-              className="rounded-xl border border-white/15 bg-[#090D18]/80 p-3"
-            >
-              <p className="font-mono text-[0.72em] font-bold uppercase text-[#FFAA45]">
-                Unit {u.unitNumber}
-              </p>
-              <p className="mt-0.5 text-[0.82em] font-semibold text-[#F5F7FF]">
-                {u.title}
-              </p>
-            </div>
-          ))}
-          <div className="rounded-xl border border-white/15 bg-[#090D18]/80 p-3">
-            <p className="font-mono text-[0.72em] font-bold uppercase text-[#20D9FF]">
-              Page 4
-            </p>
-            <p className="mt-0.5 text-[0.82em] font-semibold text-[#F5F7FF]">
-              Quick Revision Sheet
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Honest non-official notice */}
-      <div className="rounded-xl border border-[#FF8A24]/35 bg-[#FF8A24]/10 p-3.5 text-[0.8em] leading-relaxed text-[#ffe4c4]">
-        <strong className="font-bold text-[#FFAA45]">Illustrative Sample Notice:</strong>{" "}
-        This preview demonstrates the notes structure and formatting for{" "}
-        <strong>{sample.paperName} ({sample.paperCode})</strong>. It is illustrative
-        study material — not an official MAKAUT publication, and it contains no fabricated
-        PYQs or guaranteed exam claims.
-      </div>
-    </article>
-  );
-}
-
-function UnitPage({
-  unit,
-  sample,
-}: {
-  unit: SampleUnit;
-  sample: SubjectSampleCopy;
-}) {
-  return (
-    <article className="space-y-5 font-sans text-[1em] text-[#F5F7FF]">
-      <header className="border-b border-[#FF8A24]/45 pb-4">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full border border-[#FF8A24]/50 bg-[#FF8A24]/15 px-2.5 py-0.5 text-[0.72em] font-bold uppercase tracking-[0.12em] text-[#FFAA45]">
-            SAMPLE COPY — FORMAT DEMONSTRATION
-          </span>
-          <span className="font-mono text-[0.72em] uppercase tracking-wider text-[#20D9FF]">
-            {sample.paperCode} • {sample.department}
-          </span>
-        </div>
-        <h3 className="text-[1.28em] font-extrabold uppercase leading-snug tracking-tight text-[#FF8A24]">
-          UNIT {unit.unitNumber} — {unit.title}
-        </h3>
-        <div className="mt-2.5 flex flex-wrap gap-2">
-          <ExamHighlightBadge label="EXAM-FOCUSED PREPARATION" />
-          <span className="inline-flex items-center rounded-full border border-[#20D9FF]/45 bg-[#20D9FF]/10 px-2.5 py-0.5 font-mono text-[0.7em] font-bold uppercase tracking-wider text-[#20D9FF]">
-            {unit.topicTag}
-          </span>
-        </div>
-      </header>
-
-      {/* Definition highlight panel */}
-      <div className="rounded-xl border border-[#FF8A24]/35 bg-[#101A30] px-4 py-3.5 text-[#F5F7FF]">
-        <p className="font-mono text-[0.74em] font-bold uppercase tracking-widest text-[#FFAA45]">
-          Key Definition
-        </p>
-        <p className="mt-1 leading-[1.65]">
-          <strong className="rounded bg-[#FF8A24]/15 px-1.5 py-0.5 font-semibold text-[#FFAA45]">
-            {unit.definitionTerm}:
-          </strong>{" "}
-          {unit.definition}
-        </p>
-      </div>
-
-      {/* Questions & 4-5 mark structured answers */}
-      {unit.questions.map((q) => (
-        <section key={q.code} className="space-y-3.5 leading-[1.68]">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="rounded-md border border-[#9875FF]/45 bg-[#9875FF]/15 px-2.5 py-0.5 font-mono text-[0.72em] font-bold uppercase tracking-wider text-[#d8b4fe]">
-              Illustrative {q.marks} Format
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {q.keyTerms.map((term) => (
-                <span
-                  key={term}
-                  className="rounded bg-[#FF8A24]/15 px-2 py-0.5 font-mono text-[0.7em] font-semibold text-[#FFAA45]"
-                >
-                  {term}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          <h4 className="rounded-r-xl border-l-4 border-[#FF8A24] bg-[#FF8A24]/10 px-4 py-3 text-[1.06em] font-bold leading-snug text-[#F5F7FF]">
-            {q.code}. {q.question}
-          </h4>
-
-          <p className="font-mono text-[0.9em] font-bold uppercase tracking-[0.14em] text-[#FFAA45]">
-            Answer:
-          </p>
-
-          <p className="text-[#F5F7FF]">{q.answer}</p>
-
-          <ul className="list-disc space-y-2 pl-5 text-[#F5F7FF] marker:text-[#FF8A24]">
-            {q.bullets.map((bullet) => {
-              const colonIdx = bullet.indexOf(":");
-              if (colonIdx > 0 && colonIdx < 38) {
-                const lead = bullet.slice(0, colonIdx + 1);
-                const rest = bullet.slice(colonIdx + 1);
-                return (
-                  <li key={bullet}>
-                    <strong className="text-[#FFAA45]">{lead}</strong>
-                    {rest}
-                  </li>
-                );
-              }
-              return <li key={bullet}>{bullet}</li>;
-            })}
-          </ul>
-
-          <div className="rounded-xl border border-[#20D9FF]/35 bg-[#20D9FF]/10 px-4 py-3">
-            <p className="flex items-center gap-1.5 font-bold text-[#20D9FF]">
-              <Lightbulb className="h-4 w-4 shrink-0" /> Practical Example
-            </p>
-            <p className="mt-0.5 text-[#F5F7FF]">{q.example}</p>
-          </div>
-        </section>
-      ))}
-
-      {/* Clean visual concept-flow diagram */}
-      <div className="rounded-xl border border-white/15 bg-[#0d152a] p-4">
-        <p className="mb-3 font-mono text-[0.75em] font-bold uppercase tracking-widest text-[#20D9FF]">
-          Diagram — {unit.diagramTitle}
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          {unit.diagramSteps.map((step, idx) => (
-            <div key={step} className="flex items-center gap-2">
-              <span
-                className="rounded-lg border px-3 py-1.5 font-mono text-[0.76em] font-bold text-[#F5F7FF]"
-                style={{
-                  borderColor: `${sample.primaryHex}88`,
-                  backgroundColor: `${sample.primaryHex}1f`,
-                }}
-              >
-                {step}
-              </span>
-              {idx < unit.diagramSteps.length - 1 && (
-                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#FFAA45]" />
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function QuickRevisionPage({ sample }: { sample: SubjectSampleCopy }) {
-  return (
-    <article className="space-y-5 font-sans text-[1em] text-[#F5F7FF]">
-      <header className="border-b border-[#FF8A24]/45 pb-4">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full border border-[#FF8A24]/50 bg-[#FF8A24]/15 px-2.5 py-0.5 text-[0.72em] font-bold uppercase tracking-[0.12em] text-[#FFAA45]">
-            QUICK REVISION SUMMARY
-          </span>
-          <span className="font-mono text-[0.72em] uppercase tracking-wider text-[#20D9FF]">
-            {sample.paperCode} • {sample.paperName}
-          </span>
-        </div>
-        <h3 className="text-[1.28em] font-extrabold uppercase tracking-tight text-[#FF8A24]">
-          Last-Minute Revision Sheet
-        </h3>
-      </header>
-
-      <div className="space-y-3">
-        {sample.quickRevision.map((point, idx) => (
-          <div
-            key={point}
-            className="flex items-start gap-3 rounded-xl border border-white/15 bg-[#101A30] p-4"
-          >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#FF8A24]/60 bg-[#FF8A24]/15 font-mono text-[0.76em] font-bold text-[#FFAA45]">
-              0{idx + 1}
-            </span>
-            <p className="pt-0.5 leading-[1.6] text-[#F5F7FF]">{point}</p>
-          </div>
-        ))}
-      </div>
-
-      <div className="rounded-xl border border-[#25D6A2]/35 bg-[#25D6A2]/10 p-4 text-[0.88em]">
-        <p className="flex items-center gap-2 font-bold text-[#25D6A2]">
-          <CheckCircle2 className="h-4 w-4 shrink-0" /> Full Study Material Delivery Note
-        </p>
-        <p className="mt-1 leading-relaxed text-[#F5F7FF]">
-          Paid PDFs are never exposed through public URLs. After you place an order via
-          personal UPI and SN Security verifies actual payment credit, the complete PDF is
-          delivered manually via Email or WhatsApp.
-        </p>
-      </div>
-
-      <div className="rounded-xl border border-[#FF8A24]/35 bg-[#FF8A24]/10 p-3.5 text-[0.8em] leading-relaxed text-[#ffe4c4]">
-        <strong className="text-[#FFAA45]">Reminder:</strong> This 4-page preview is an
-        illustrative format demonstration — not official MAKAUT syllabus material and
-        does not claim guaranteed exam questions or PYQs.
-      </div>
-    </article>
-  );
+function getPageLabel(pageNum: number): string {
+  return PAGE_LABELS[pageNum - 1] ?? `Page ${pageNum}`;
 }
 
 export function SampleCopyPreview({
@@ -295,16 +70,29 @@ export function SampleCopyPreview({
 }) {
   const router = useRouter();
   const { buyNow, isSubjectCoveredByPackage, hydrated } = useCart();
+
+  const [mounted, setMounted] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<"single" | "scroll">("single");
+  const [numPages, setNumPages] = useState<number>(8);
   const [currentPage, setCurrentPage] = useState(1);
-  const [zoomIndex, setZoomIndex] = useState(2); // 100%
+  const [inlinePage, setInlinePage] = useState(1);
+  const [zoomIndex, setZoomIndex] = useState(0); // Fit = 1x
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [buying, setBuying] = useState(false);
   const [buyError, setBuyError] = useState<string | null>(null);
   const modalRef = useRef<HTMLDivElement>(null);
 
-  const zoom = ZOOM_STEPS[zoomIndex];
+  const zoomOpt = ZOOM_STEPS[zoomIndex] ?? ZOOM_STEPS[0];
   const coveredByPkg = hydrated && isSubjectCoveredByPackage(product.subjectId);
+  const samplePdfUrl = `/samples/${product.slug}.pdf`;
+  const downloadFileName = `${product.slug}-sample.pdf`;
+  const safeTotal = Math.max(1, numPages);
+  const pageNumbers = Array.from({ length: safeTotal }, (_, i) => i + 1);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!viewerOpen) return;
@@ -314,9 +102,9 @@ export function SampleCopyPreview({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setViewerOpen(false);
-      } else if (event.key === "ArrowRight") {
-        setCurrentPage((p) => Math.min(TOTAL_PAGES, p + 1));
-      } else if (event.key === "ArrowLeft") {
+      } else if (viewMode === "single" && event.key === "ArrowRight") {
+        setCurrentPage((p) => Math.min(safeTotal, p + 1));
+      } else if (viewMode === "single" && event.key === "ArrowLeft") {
         setCurrentPage((p) => Math.max(1, p - 1));
       }
     };
@@ -331,12 +119,22 @@ export function SampleCopyPreview({
       window.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("fullscreenchange", onFsChange);
     };
-  }, [viewerOpen]);
+  }, [viewerOpen, viewMode, safeTotal]);
 
-  const openViewer = () => {
-    setCurrentPage(1);
-    setZoomIndex(2);
+  const openViewer = (initialPage = 1, modeOverride: "single" | "scroll" = "single") => {
+    setCurrentPage(Math.max(1, Math.min(safeTotal, initialPage)));
+    setViewMode(modeOverride);
+    setZoomIndex(0);
     setViewerOpen(true);
+  };
+
+  const goToPage = (pageNum: number) => {
+    const clamped = Math.max(1, Math.min(safeTotal, pageNum));
+    setCurrentPage(clamped);
+    if (viewMode === "scroll") {
+      // Switching to single ensures instant jump to the chosen page cleanly
+      setViewMode("single");
+    }
   };
 
   const closeViewer = async () => {
@@ -379,8 +177,6 @@ export function SampleCopyPreview({
     }
   };
 
-  const pageLabels = ["Cover", "Unit 1", "Unit 2", "Revision"];
-
   const viewerModal = (
     <AnimatePresence>
       {viewerOpen && (
@@ -388,73 +184,60 @@ export function SampleCopyPreview({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-0 backdrop-blur-md sm:p-4"
+          transition={{ duration: 0.18 }}
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#030712]/95 p-0 backdrop-blur-md sm:p-3 lg:p-5"
+          style={{
+            paddingTop: "env(safe-area-inset-top)",
+            paddingBottom: "env(safe-area-inset-bottom)",
+            paddingLeft: "env(safe-area-inset-left)",
+            paddingRight: "env(safe-area-inset-right)",
+          }}
           onClick={closeViewer}
         >
           <motion.div
             ref={modalRef}
             role="dialog"
             aria-modal="true"
-            aria-label={`Sample Copy Viewer — ${sample.paperName} (${sample.paperCode})`}
-            initial={{ opacity: 0, scale: 0.96, y: 16 }}
+            aria-label={`Sample PDF Viewer — ${sample.paperName} (${sample.paperCode})`}
+            initial={{ opacity: 0, scale: 0.97, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 16 }}
-            transition={{ duration: 0.24, ease: "easeOut" }}
+            exit={{ opacity: 0, scale: 0.97, y: 12 }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
             onClick={(event) => event.stopPropagation()}
-            className={`flex flex-col overflow-hidden border border-[#FF8A24]/40 bg-[#060d1f] shadow-2xl ${
+            className={`relative flex flex-col overflow-hidden bg-[#060d1f] shadow-[0_30px_90px_rgba(0,0,0,0.85)] ${
               isFullscreen
-                ? "h-screen w-screen rounded-none"
-                : "h-full w-full sm:h-[92vh] sm:max-w-5xl sm:rounded-2xl"
+                ? "h-[100dvh] w-screen rounded-none border-0"
+                : "h-full max-h-[100dvh] w-full rounded-none border-0 sm:h-[94dvh] sm:max-w-5xl sm:rounded-2xl sm:border sm:border-[#20D9FF]/35 lg:max-w-6xl"
             }`}
           >
-            {/* Top Toolbar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 bg-obsidian/95 px-3 py-2.5 sm:px-5 sm:py-3">
+            {/* Colorful top accent stripe */}
+            <div
+              aria-hidden="true"
+              className="h-1 w-full shrink-0 bg-gradient-to-r from-[#FF8A24] via-[#20D9FF] to-[#9875FF]"
+            />
+
+            {/* Header Row 1: Title + Page Status + Close */}
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-[#081024] px-3 py-2.5 sm:px-4">
               <div className="flex min-w-0 items-center gap-2.5">
-                <FileText className="h-4 w-4 shrink-0 text-[#FFAA45]" />
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#FF8A24]/45 bg-[#FF8A24]/15 text-[#FFAA45]">
+                  <FileText className="h-4 w-4" />
+                </span>
                 <div className="min-w-0">
                   <p className="truncate font-mono text-[11px] font-bold uppercase tracking-wider text-[#FFAA45]">
-                    SAMPLE COPY — FORMAT DEMONSTRATION
+                    {sample.paperCode} • Page {currentPage} / {safeTotal}
                   </p>
-                  <p className="truncate text-[11px] text-[#B8C3D9]">
-                    {sample.paperName} ({sample.paperCode}) • {sample.department} Sem{" "}
-                    {sample.semester}
+                  <p className="truncate text-xs font-medium text-[#E2E8F0]">
+                    {sample.paperName}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <div className="flex items-center rounded-lg border border-white/15 bg-navy-950/90 p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setZoomIndex((i) => Math.max(0, i - 1))}
-                    disabled={zoomIndex === 0}
-                    aria-label="Zoom out"
-                    className="rounded-md p-1.5 text-[#F5F7FF] transition-colors hover:bg-white/10 hover:text-[#FFAA45] disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    <ZoomOut className="h-4 w-4" />
-                  </button>
-                  <span className="min-w-[46px] text-center font-mono text-[11px] font-bold text-[#F5F7FF]">
-                    {zoom}%
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setZoomIndex((i) => Math.min(ZOOM_STEPS.length - 1, i + 1))
-                    }
-                    disabled={zoomIndex === ZOOM_STEPS.length - 1}
-                    aria-label="Zoom in"
-                    className="rounded-md p-1.5 text-[#F5F7FF] transition-colors hover:bg-white/10 hover:text-[#FFAA45] disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    <ZoomIn className="h-4 w-4" />
-                  </button>
-                </div>
-
+              <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
                   onClick={toggleFullscreen}
                   aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-                  className="rounded-lg border border-white/15 bg-navy-950/90 p-2 text-[#F5F7FF] transition-colors hover:border-[#FF8A24]/50 hover:text-[#FFAA45]"
+                  className="hidden h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-[#040914] text-[#F5F7FF] transition-colors hover:border-[#9875FF]/60 hover:text-[#d8b4fe] sm:inline-flex"
                 >
                   {isFullscreen ? (
                     <Minimize2 className="h-4 w-4" />
@@ -462,85 +245,151 @@ export function SampleCopyPreview({
                     <Maximize2 className="h-4 w-4" />
                   )}
                 </button>
-
                 <button
                   type="button"
                   onClick={closeViewer}
                   aria-label="Close sample viewer"
-                  className="rounded-lg border border-white/15 bg-navy-950/90 p-2 text-[#F5F7FF] transition-colors hover:border-rose-400/50 hover:text-rose-300"
+                  className="flex h-9 w-9 touch-manipulation items-center justify-center rounded-lg border border-white/20 bg-[#040914] text-[#F5F7FF] transition-colors hover:border-rose-400/60 hover:text-rose-300"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
             </div>
 
-            {/* Paper Viewport */}
-            <div className="flex-1 overflow-auto bg-[#0b1326] p-3 sm:p-6">
-              <div
-                style={{
-                  width: `${zoom > 100 ? zoom : 100}%`,
-                  maxWidth: `${Math.round((810 * zoom) / 100)}px`,
-                }}
-                className="mx-auto transition-[width,max-width] duration-200"
-              >
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={currentPage}
-                    initial={{ opacity: 0, x: 18 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -18 }}
-                    transition={{ duration: 0.2 }}
-                    style={{ fontSize: `${(15 * zoom) / 100}px` }}
-                    className="min-h-[58vh] rounded-xl border border-[#FF8A24]/35 bg-[#090D18] px-5 py-7 shadow-[0_24px_60px_rgba(0,0,0,0.65)] sm:px-9 sm:py-9"
-                  >
-                    {currentPage === 1 && <CoverPage sample={sample} />}
-                    {currentPage === 2 && (
-                      <UnitPage unit={sample.units[0]} sample={sample} />
-                    )}
-                    {currentPage === 3 && (
-                      <UnitPage unit={sample.units[1]} sample={sample} />
-                    )}
-                    {currentPage === 4 && <QuickRevisionPage sample={sample} />}
+            {/* Header Row 2: Touch-friendly Controls (Mode, Zoom, Open, Download) */}
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-1.5 border-b border-white/15 bg-[#060e20] px-2 py-1.5 sm:gap-2 sm:px-4 sm:py-2">
+              {/* View mode toggle: Single Page / Scroll All */}
+              <div className="flex items-center rounded-lg border border-white/15 bg-[#040914] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("single")}
+                  className={`inline-flex min-h-[32px] touch-manipulation items-center gap-1 rounded-md px-2 font-mono text-[10px] font-bold uppercase transition-colors sm:min-h-[34px] sm:px-2.5 ${
+                    viewMode === "single"
+                      ? "bg-[#20D9FF]/20 text-[#20D9FF]"
+                      : "text-[#B8C3D9] hover:text-white"
+                  }`}
+                >
+                  <Square className="h-3 w-3" /> Page
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("scroll")}
+                  className={`inline-flex min-h-[32px] touch-manipulation items-center gap-1 rounded-md px-2 font-mono text-[10px] font-bold uppercase transition-colors sm:min-h-[34px] sm:px-2.5 ${
+                    viewMode === "scroll"
+                      ? "bg-[#FF8A24]/25 text-[#FFAA45]"
+                      : "text-[#B8C3D9] hover:text-white"
+                  }`}
+                >
+                  <ScrollText className="h-3 w-3" /> All
+                </button>
+              </div>
 
-                    <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-3 text-[11px] text-[#B8C3D9]">
-                      <span className="font-semibold uppercase tracking-wider">
-                        {BRAND.name} • {BRAND.signature}
-                      </span>
-                      <span className="font-mono font-bold text-[#FFAA45]">
-                        Sample Page {currentPage} of {TOTAL_PAGES}
-                      </span>
-                    </footer>
-                  </motion.div>
-                </AnimatePresence>
+              {/* Zoom Controls */}
+              <div className="flex items-center rounded-lg border border-white/15 bg-[#040914] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setZoomIndex((i) => Math.max(0, i - 1))}
+                  disabled={zoomIndex === 0}
+                  aria-label="Zoom out"
+                  className="flex h-[32px] w-[30px] touch-manipulation items-center justify-center rounded-md text-[#F5F7FF] transition-colors hover:bg-white/10 hover:text-[#20D9FF] disabled:opacity-35 sm:h-[34px] sm:w-[34px]"
+                >
+                  <ZoomOut className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                </button>
+                <span className="min-w-[34px] text-center font-mono text-[10px] font-bold text-[#20D9FF] sm:min-w-[40px] sm:text-[11px]">
+                  {zoomOpt.label}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setZoomIndex((i) => Math.min(ZOOM_STEPS.length - 1, i + 1))
+                  }
+                  disabled={zoomIndex === ZOOM_STEPS.length - 1}
+                  aria-label="Zoom in"
+                  className="flex h-[32px] w-[30px] touch-manipulation items-center justify-center rounded-md text-[#F5F7FF] transition-colors hover:bg-white/10 hover:text-[#20D9FF] disabled:opacity-35 sm:h-[34px] sm:w-[34px]"
+                >
+                  <ZoomIn className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                </button>
+                {zoomIndex !== 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setZoomIndex(0)}
+                    aria-label="Reset zoom to fit width"
+                    className="flex h-[32px] w-[26px] touch-manipulation items-center justify-center rounded-md text-[#B8C3D9] hover:text-[#FFAA45] sm:h-[34px] sm:w-[30px]"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {/* Open & Download Actions */}
+              <div className="flex items-center gap-1">
+                <a
+                  href={samplePdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Open full A4 sample PDF for ${sample.paperName}`}
+                  className="inline-flex min-h-[34px] touch-manipulation items-center gap-1 rounded-lg border border-[#20D9FF]/45 bg-[#20D9FF]/15 px-2 font-mono text-[10px] font-bold uppercase text-[#20D9FF] transition-colors hover:bg-[#20D9FF]/25 sm:px-2.5"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Open</span>
+                </a>
+                <a
+                  href={samplePdfUrl}
+                  download={downloadFileName}
+                  aria-label={`Download A4 sample PDF for ${sample.paperName}`}
+                  className="inline-flex min-h-[34px] touch-manipulation items-center gap-1 rounded-lg border border-[#FF8A24]/55 bg-[#FF8A24]/15 px-2 font-mono text-[10px] font-bold uppercase text-[#FFAA45] transition-colors hover:bg-[#FF8A24]/25 sm:px-2.5"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Download</span>
+                </a>
               </div>
             </div>
 
-            {/* Bottom Navigation Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/15 bg-obsidian/95 px-3 py-2.5 sm:px-5 sm:py-3">
+            {/* Real PDF.js Canvas Viewport — fits width cleanly on 320px through 1366px+ */}
+            <PdfCanvasViewer
+              url={samplePdfUrl}
+              title={`${sample.paperName} (${sample.paperCode})`}
+              pageNumber={currentPage}
+              zoom={zoomOpt.scale}
+              mode={viewMode}
+              onNumPages={setNumPages}
+              onActivePageChange={setCurrentPage}
+              downloadName={downloadFileName}
+              className="min-h-0 flex-1"
+              paddingClassName="p-2 sm:p-4 lg:p-6"
+            />
+
+            {/* Touch-friendly Bottom Page Navigation Bar */}
+            <div className="flex shrink-0 items-center justify-between gap-2 border-t border-white/15 bg-[#081024] px-2.5 py-2 sm:px-4 sm:py-2.5">
               <button
                 type="button"
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
-                className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-white/15 bg-navy-950/90 px-3 py-1.5 font-mono text-xs uppercase tracking-wider text-[#F5F7FF] transition-colors hover:border-[#FF8A24]/50 hover:text-[#FFAA45] disabled:cursor-not-allowed disabled:opacity-40"
+                onClick={() => goToPage(currentPage - 1)}
+                disabled={currentPage <= 1}
+                aria-label="Previous page"
+                className="inline-flex min-h-[42px] shrink-0 touch-manipulation items-center gap-1 rounded-xl border border-white/15 bg-[#040914] px-3 font-mono text-xs font-bold uppercase text-[#F5F7FF] transition-colors hover:border-[#20D9FF]/60 hover:text-[#20D9FF] disabled:cursor-not-allowed disabled:opacity-35"
               >
-                <ChevronLeft className="h-4 w-4" /> Prev
+                <ChevronLeft className="h-4 w-4" />
+                <span className="hidden sm:inline">Prev</span>
               </button>
 
-              <div className="flex flex-wrap items-center justify-center gap-1.5">
-                {pageLabels.map((lbl, i) => {
-                  const p = i + 1;
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] sm:justify-center [&::-webkit-scrollbar]:hidden">
+                {pageNumbers.map((num) => {
+                  const active = currentPage === num;
                   return (
                     <button
-                      key={lbl}
+                      key={num}
                       type="button"
-                      onClick={() => setCurrentPage(p)}
-                      className={`rounded-md border px-2.5 py-1 font-mono text-[10px] font-bold uppercase transition-colors ${
-                        currentPage === p
-                          ? "border-[#FF8A24] bg-[#FF8A24] text-[#090D18]"
-                          : "border-white/15 bg-navy-950 text-[#B8C3D9] hover:border-[#20D9FF]/50 hover:text-[#F5F7FF]"
+                      onClick={() => goToPage(num)}
+                      className={`shrink-0 touch-manipulation rounded-lg border px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase transition-colors ${
+                        active
+                          ? "border-[#FF8A24] bg-gradient-to-r from-[#FF8A24] to-[#FFAA45] text-[#090D18]"
+                          : "border-white/15 bg-[#040914] text-[#B8C3D9] hover:border-[#20D9FF]/50 hover:text-white"
                       }`}
                     >
-                      {p}. {lbl}
+                      <span className="sm:hidden">{num}</span>
+                      <span className="hidden sm:inline">
+                        {num}. {getPageLabel(num)}
+                      </span>
                     </button>
                   );
                 })}
@@ -548,12 +397,25 @@ export function SampleCopyPreview({
 
               <button
                 type="button"
-                onClick={() => setCurrentPage((p) => Math.min(TOTAL_PAGES, p + 1))}
-                disabled={currentPage === TOTAL_PAGES}
-                className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-white/15 bg-navy-950/90 px-3 py-1.5 font-mono text-xs uppercase tracking-wider text-[#F5F7FF] transition-colors hover:border-[#FF8A24]/50 hover:text-[#FFAA45] disabled:cursor-not-allowed disabled:opacity-40"
+                onClick={() => goToPage(currentPage + 1)}
+                disabled={currentPage >= safeTotal}
+                aria-label="Next page"
+                className="inline-flex min-h-[42px] shrink-0 touch-manipulation items-center gap-1 rounded-xl border border-white/15 bg-[#040914] px-3 font-mono text-xs font-bold uppercase text-[#F5F7FF] transition-colors hover:border-[#20D9FF]/60 hover:text-[#20D9FF] disabled:cursor-not-allowed disabled:opacity-35"
               >
-                Next <ChevronRight className="h-4 w-4" />
+                <span className="hidden sm:inline">Next</span>
+                <ChevronRight className="h-4 w-4" />
               </button>
+            </div>
+
+            {/* Subtle Desktop Footer Status */}
+            <div className="hidden shrink-0 items-center justify-between border-t border-white/10 bg-[#040914] px-4 py-1.5 font-mono text-[10px] text-[#94A3B8] sm:flex">
+              <span>
+                {BRAND.name} • {BRAND.signature}
+              </span>
+              <span className="text-[#FFAA45]">
+                {viewMode === "scroll" ? "Continuous Scroll • " : ""}Page {currentPage} of{" "}
+                {safeTotal} ({getPageLabel(currentPage)})
+              </span>
             </div>
           </motion.div>
         </motion.div>
@@ -561,46 +423,57 @@ export function SampleCopyPreview({
     </AnimatePresence>
   );
 
+  const portalModal = mounted ? createPortal(viewerModal, document.body) : null;
+
   // Compact button mode for ProductCard
   if (mode === "button") {
     return (
       <>
         <button
           type="button"
-          onClick={openViewer}
-          className="mt-2 inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#FFAA45] transition-colors hover:border-[#FFAA45] hover:bg-[#FF8A24]/20"
+          onClick={() => openViewer(1, "single")}
+          className="mt-2 inline-flex min-h-[40px] w-full touch-manipulation items-center justify-center gap-1.5 rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#FFAA45] transition-colors hover:border-[#FFAA45] hover:bg-[#FF8A24]/20"
         >
-          <Eye className="h-3.5 w-3.5" /> PREVIEW SAMPLE COPY
+          <Eye className="h-3.5 w-3.5" /> PREVIEW SAMPLE PDF
         </button>
-        {viewerModal}
+        {portalModal}
       </>
     );
   }
 
   return (
-    <section aria-labelledby="sample-preview-heading" className="mt-10 space-y-6">
+    <section aria-labelledby="sample-preview-heading" className="mt-8 scroll-mt-24 space-y-5 sm:mt-10 sm:space-y-6">
       <div
-        className="relative overflow-hidden rounded-3xl border border-[#FF8A24]/35 p-6 shadow-glass sm:p-8"
+        className="relative overflow-hidden rounded-2xl border border-[#FF8A24]/35 p-4 shadow-glass sm:rounded-3xl sm:p-8"
         style={{
-          background: `linear-gradient(135deg, ${sample.primaryHex}18 0%, #090D18 52%, ${sample.secondaryHex}14 100%)`,
+          background: `linear-gradient(135deg, ${sample.primaryHex}22 0%, #090D18 52%, ${sample.secondaryHex}1c 100%)`,
         }}
       >
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#FF8A24] via-[#20D9FF] to-[#9875FF]"
+        />
+
         <div className="relative grid gap-6 lg:grid-cols-12 lg:items-center">
-          <div className="space-y-4 lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#FF8A24]/50 bg-[#FF8A24]/15 px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#FFAA45]">
+          {/* Left: Details, TOC Quick-Jump & Actions */}
+          <div className="min-w-0 space-y-4 lg:col-span-6">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#FF8A24]/50 bg-[#FF8A24]/15 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#FFAA45] sm:px-3.5 sm:py-1.5 sm:text-[11px]">
               <Sparkles className="h-3.5 w-3.5 shrink-0" />
-              SAMPLE COPY — FORMAT DEMONSTRATION
+              SAMPLE COPY • {safeTotal}-PAGE A4 PDF
             </div>
 
             <div>
               <h2
                 id="sample-preview-heading"
-                className="type-h2 font-display font-bold uppercase tracking-wide text-[#F5F7FF]"
+                className="type-h2 scroll-mt-24 font-display font-bold uppercase tracking-wide text-[#F5F7FF]"
               >
-                PREVIEW SAMPLE COPY
+                PREVIEW SAMPLE{" "}
+                <span className="bg-gradient-to-r from-[#FF8A24] via-[#20D9FF] to-[#9875FF] bg-clip-text text-transparent">
+                  COPY
+                </span>
               </h2>
-              <p className="type-lead mt-1.5 text-[#B8C3D9]">
-                Inspect the 4-page illustrative sample for{" "}
+              <p className="type-lead mt-1.5 text-[#C4CEE0]">
+                Preview the exact downloadable {safeTotal}-page colorful A4 booklet for{" "}
                 <span className="font-semibold text-[#F5F7FF]">
                   {sample.paperName} ({sample.paperCode})
                 </span>{" "}
@@ -608,9 +481,9 @@ export function SampleCopyPreview({
               </p>
             </div>
 
-            <div className="space-y-2 rounded-2xl border border-white/15 bg-[#090D18]/85 p-4 text-sm">
-              <p className="text-[#B8C3D9]">
-                <strong className="font-mono text-xs uppercase tracking-wider text-[#20D9FF]">
+            <div className="space-y-2 rounded-2xl border border-white/15 bg-[#060b18]/85 p-3.5 text-sm sm:p-4">
+              <p className="text-xs text-[#B8C3D9] sm:text-sm">
+                <strong className="font-mono text-[11px] uppercase tracking-wider text-[#20D9FF]">
                   Subject:{" "}
                 </strong>
                 <span className="font-semibold text-[#F5F7FF]">
@@ -621,62 +494,139 @@ export function SampleCopyPreview({
               <p className="flex items-start gap-2 border-t border-white/10 pt-2 text-xs leading-relaxed text-[#ffe4c4]">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#FFAA45]" />
                 <span>
-                  Illustrative sample demonstrating study-material format only. Not an
-                  official MAKAUT syllabus release; contains no fabricated PYQs or
-                  guaranteed exam predictions.
+                  Illustrative sample demonstrating our colorful A4 study-booklet format
+                  only. Not an official MAKAUT syllabus release; contains no fabricated
+                  PYQs or guaranteed exam predictions.
                 </span>
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            {/* Direct Page Quick-Jump Chips into the real PDF viewer */}
+            <div className="space-y-2">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#B8C3D9]">
+                Jump to Any Real PDF Page
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {pageNumbers.map((num) => (
+                  <button
+                    key={num}
+                    type="button"
+                    onClick={() => openViewer(num, "single")}
+                    className="min-h-[34px] touch-manipulation rounded-lg border border-white/15 bg-[#050a16]/90 px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-[#C4CEE0] transition-colors hover:border-[#20D9FF]/60 hover:bg-[#20D9FF]/15 hover:text-[#20D9FF]"
+                  >
+                    {num}. {getPageLabel(num)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:flex-wrap sm:gap-3">
               <button
                 type="button"
-                onClick={openViewer}
-                className="exam-btn-orange min-h-[48px] px-7"
+                onClick={() => openViewer(inlinePage, "single")}
+                className="exam-btn-orange min-h-[48px] w-full touch-manipulation px-6 sm:w-auto"
               >
-                <Eye className="h-4 w-4" /> PREVIEW SAMPLE COPY
+                <Eye className="h-4 w-4" /> Open Full Viewer
               </button>
-              <span className="font-mono text-xs uppercase tracking-wider text-[#B8C3D9]">
-                Cover • 2 Units • Quick Revision
-              </span>
+              <div className="grid grid-cols-2 gap-2.5 sm:flex sm:gap-3">
+                <a
+                  href={samplePdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="cyber-btn-secondary min-h-[46px] touch-manipulation px-4 py-2.5 text-xs"
+                >
+                  <ExternalLink className="h-4 w-4" /> Open PDF
+                </a>
+                <a
+                  href={samplePdfUrl}
+                  download={downloadFileName}
+                  className="inline-flex min-h-[46px] touch-manipulation items-center justify-center gap-2 rounded-xl border border-white/20 bg-navy-900/80 px-4 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.08em] text-[#F5F7FF] transition-colors hover:border-[#FF8A24]/60 hover:text-[#FFAA45]"
+                >
+                  <Download className="h-4 w-4" /> Download
+                </a>
+              </div>
             </div>
           </div>
 
-          {/* Miniature cover teaser */}
-          <div className="lg:col-span-5">
-            <button
-              type="button"
-              onClick={openViewer}
-              aria-label={`Open sample copy viewer for ${sample.paperName}`}
-              className="group relative block w-full overflow-hidden rounded-2xl border border-white/20 bg-[#090D18] p-5 text-left shadow-2xl transition-transform duration-300 hover:-translate-y-1"
-            >
+          {/* Right: Real Mobile-Fitted PDF.js Canvas Preview Card */}
+          <div className="min-w-0 lg:col-span-6">
+            <div className="relative mx-auto w-full max-w-[460px]">
               <div
-                className="mb-3 h-1 w-full rounded-full"
-                style={{
-                  background: `linear-gradient(90deg, ${sample.primaryHex}, ${sample.secondaryHex})`,
-                }}
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-2 rounded-3xl bg-gradient-to-tr from-[#FF8A24]/20 via-[#20D9FF]/15 to-[#9875FF]/25 blur-2xl sm:-inset-3"
               />
-              <div className="flex items-center justify-between gap-2 text-[10px] font-mono font-bold uppercase">
-                <span className="text-[#FFAA45]">SAMPLE COPY</span>
-                <span className="text-[#20D9FF]">4 Pages</span>
+
+              <div className="relative overflow-hidden rounded-2xl border border-[#20D9FF]/40 bg-[#060d1f] shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
+                {/* Preview chrome header */}
+                <div className="flex items-center justify-between gap-2 border-b border-white/15 bg-[#081024] px-3 py-2">
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-[#FF8A24]" />
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-[#20D9FF]" />
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-[#9875FF]" />
+                    <span className="ml-1 truncate font-mono text-[10px] font-bold uppercase text-[#E2E8F0]">
+                      {sample.paperCode} • {inlinePage} / {safeTotal}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openViewer(inlinePage, "single")}
+                    className="inline-flex min-h-[30px] shrink-0 touch-manipulation items-center gap-1 rounded-md border border-[#FF8A24]/50 bg-[#FF8A24]/15 px-2.5 font-mono text-[10px] font-bold uppercase text-[#FFAA45] transition-colors hover:bg-[#FF8A24] hover:text-[#090D18]"
+                  >
+                    <Maximize2 className="h-3 w-3" /> Zoom
+                  </button>
+                </div>
+
+                {/* Crisp width-fitted PDF.js canvas */}
+                <PdfCanvasViewer
+                  url={samplePdfUrl}
+                  title={`Sample preview — ${sample.paperName} (${sample.paperCode})`}
+                  pageNumber={inlinePage}
+                  zoom={1}
+                  mode="single"
+                  onNumPages={setNumPages}
+                  downloadName={downloadFileName}
+                  className="max-h-[72vh]"
+                  paddingClassName="p-2 sm:p-3"
+                />
+
+                {/* Inline touch-friendly pager */}
+                <div className="flex items-center justify-between gap-2 border-t border-white/15 bg-[#081024] px-2.5 py-2">
+                  <button
+                    type="button"
+                    onClick={() => setInlinePage((p) => Math.max(1, p - 1))}
+                    disabled={inlinePage <= 1}
+                    aria-label="Previous sample page"
+                    className="flex min-h-[38px] min-w-[38px] touch-manipulation items-center justify-center rounded-lg border border-white/15 bg-[#040914] text-[#F5F7FF] transition-colors hover:border-[#20D9FF] disabled:opacity-35"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => openViewer(inlinePage, "scroll")}
+                    className="inline-flex min-h-[38px] flex-1 touch-manipulation items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-[#FF8A24] to-[#FFAA45] px-3 font-mono text-[10px] font-bold uppercase text-[#090D18] transition-opacity hover:opacity-90"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" /> Read All {safeTotal} Pages
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setInlinePage((p) => Math.min(safeTotal, p + 1))}
+                    disabled={inlinePage >= safeTotal}
+                    aria-label="Next sample page"
+                    className="flex min-h-[38px] min-w-[38px] touch-manipulation items-center justify-center rounded-lg border border-white/15 bg-[#040914] text-[#F5F7FF] transition-colors hover:border-[#20D9FF] disabled:opacity-35"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
-              <p className="mt-3 font-display text-sm font-extrabold uppercase text-[#F5F7FF]">
-                {sample.paperName}
-              </p>
-              <p className="mt-1 font-mono text-xs text-[#FFAA45]">{sample.paperCode}</p>
-              <p className="mt-2 line-clamp-2 text-xs text-[#B8C3D9]">
-                {sample.units[0].definition}
-              </p>
-              <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#FF8A24] px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase text-[#090D18] transition-colors group-hover:bg-[#FFAA45]">
-                <BookOpen className="h-3.5 w-3.5" /> Open 4-Page Viewer
-              </div>
-            </button>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Purchase strip below preview */}
-      <div className="cyber-panel flex flex-col justify-between gap-4 border-[#FF8A24]/35 p-5 sm:flex-row sm:items-center sm:p-6">
+      <div className="cyber-panel flex flex-col justify-between gap-4 border-[#FF8A24]/35 p-4 sm:flex-row sm:items-center sm:p-6">
         <div className="space-y-1">
           <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#FFAA45]">
             Individual Subject Suggestion — {formatINR(product.price)}
@@ -690,7 +640,10 @@ export function SampleCopyPreview({
             delivery after UPI verification (no public PDF link)
           </p>
           {buyError && (
-            <p role="alert" className="mt-1.5 flex items-center gap-1.5 text-xs text-rose-300">
+            <p
+              role="alert"
+              className="mt-1.5 flex items-center gap-1.5 text-xs text-rose-300"
+            >
               <AlertCircle className="h-3.5 w-3.5 shrink-0" /> {buyError}
             </p>
           )}
@@ -709,7 +662,7 @@ export function SampleCopyPreview({
             onClick={handleBuyNow}
             disabled={buying || !product.isOrderable}
             aria-busy={buying}
-            className="exam-btn-orange min-h-[48px] shrink-0 px-8"
+            className="exam-btn-orange min-h-[48px] w-full shrink-0 px-8 sm:w-auto"
           >
             {buying ? (
               <>
@@ -724,7 +677,7 @@ export function SampleCopyPreview({
         )}
       </div>
 
-      {viewerModal}
+      {portalModal}
     </section>
   );
 }

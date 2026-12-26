@@ -266,14 +266,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [cart.items]
   );
 
+  const openDrawer = useCallback(() => setIsDrawerOpen(true), []);
+  const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
+  const toggleDrawer = useCallback(() => setIsDrawerOpen((prev) => !prev), []);
+
   const value = useMemo<CartContextValue>(
     () => ({
       cart,
       hydrated,
       isDrawerOpen,
-      openDrawer: () => setIsDrawerOpen(true),
-      closeDrawer: () => setIsDrawerOpen(false),
-      toggleDrawer: () => setIsDrawerOpen((prev) => !prev),
+      openDrawer,
+      closeDrawer,
+      toggleDrawer,
       addToCart,
       buyNow,
       removeFromCart,
@@ -289,6 +293,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       cart,
       hydrated,
       isDrawerOpen,
+      openDrawer,
+      closeDrawer,
+      toggleDrawer,
       addToCart,
       buyNow,
       removeFromCart,

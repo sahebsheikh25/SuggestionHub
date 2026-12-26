@@ -525,7 +525,7 @@ export function AcademicCalendarClient({
             </div>
           </div>
 
-          <div className="h-52 w-full sm:h-60 lg:col-span-5 lg:h-64 print:hidden">
+          <div className="hidden h-52 w-full sm:flex sm:h-56 lg:col-span-5 lg:h-64 print:hidden">
             {isDesktop ? (
               <WebGLErrorBoundary fallback={<CalendarHeroFallback />}>
                 <CalendarHero3D reducedMotion={prefersReduced} />
@@ -534,6 +534,24 @@ export function AcademicCalendarClient({
               <CalendarHeroFallback />
             )}
           </div>
+        </div>
+
+        {/* Mobile quick-jump buttons so students reach the Calendar grid instantly */}
+        <div className="relative mt-5 flex flex-wrap gap-2.5 lg:hidden print:hidden">
+          <a
+            href="#calendar-main-grid"
+            onClick={() => setViewMode("calendar")}
+            className="exam-btn-orange min-h-[42px] touch-manipulation px-4 py-2 text-xs"
+          >
+            <CalendarIcon className="h-4 w-4" /> View Calendar Grid
+          </a>
+          <a
+            href="#calendar-main-grid"
+            onClick={() => setViewMode("list")}
+            className="cyber-btn-secondary min-h-[42px] touch-manipulation px-4 py-2 text-xs"
+          >
+            <List className="h-4 w-4" /> Agenda / List View
+          </a>
         </div>
       </section>
 
@@ -594,8 +612,8 @@ export function AcademicCalendarClient({
       )}
 
       {/* Smart Exam Dashboard KPIs */}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <TiltCard maxTilt={4}>
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+        <TiltCard maxTilt={4} className="col-span-2 sm:col-span-1">
           <div className="cyber-panel h-full p-4">
             <p className="font-mono text-[11px] uppercase tracking-wider text-steel-300">
               Selected Scope
@@ -645,7 +663,7 @@ export function AcademicCalendarClient({
           </div>
         </TiltCard>
 
-        <TiltCard maxTilt={4} className="sm:col-span-2 lg:col-span-1">
+        <TiltCard maxTilt={4} className="col-span-2 sm:col-span-2 lg:col-span-1">
           <div className="cyber-panel h-full border-violet-electric/35 p-4">
             <p className="font-mono text-[11px] uppercase tracking-wider text-violet-neon">
               Next Examination
@@ -918,10 +936,46 @@ export function AcademicCalendarClient({
       </section>
 
       {/* Main Content Grid: Calendar/List + Side Panel */}
-      <div className="grid min-w-0 gap-6 lg:grid-cols-12">
+      <div
+        id="calendar-main-grid"
+        className="grid min-w-0 scroll-mt-24 gap-6 lg:grid-cols-12"
+      >
         <div className="min-w-0 lg:col-span-8">
+          {/* Quick inline Calendar / Agenda toggle right above the grid for mobile ergonomics */}
+          <div className="mb-3 flex items-center justify-between gap-2 lg:hidden print:hidden">
+            <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[#C2CCE0]">
+              {filteredExams.length} Exam{filteredExams.length === 1 ? "" : "s"} Shown
+            </span>
+            <div className="inline-flex rounded-xl border border-white/15 bg-[#090D18] p-1">
+              <button
+                type="button"
+                onClick={() => setViewMode("calendar")}
+                className={cn(
+                  "inline-flex min-h-[36px] touch-manipulation items-center gap-1.5 rounded-lg px-3 py-1 font-mono text-xs font-semibold uppercase transition-colors",
+                  viewMode === "calendar"
+                    ? "bg-[#20D9FF]/20 text-[#20D9FF]"
+                    : "text-[#C2CCE0]"
+                )}
+              >
+                <CalendarIcon className="h-3.5 w-3.5" /> Grid
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("list")}
+                className={cn(
+                  "inline-flex min-h-[36px] touch-manipulation items-center gap-1.5 rounded-lg px-3 py-1 font-mono text-xs font-semibold uppercase transition-colors",
+                  viewMode === "list"
+                    ? "bg-[#20D9FF]/20 text-[#20D9FF]"
+                    : "text-[#C2CCE0]"
+                )}
+              >
+                <List className="h-3.5 w-3.5" /> Agenda
+              </button>
+            </div>
+          </div>
+
           {viewMode === "calendar" ? (
-            <div className="cyber-panel overflow-hidden bg-[#090D18]/95 p-3.5 sm:p-5">
+            <div className="cyber-panel overflow-hidden bg-[#090D18]/95 p-2.5 sm:p-5">
               {/* Month Navigation */}
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
                 <h2 className="font-display text-[clamp(1.125rem,1rem+0.45vw,1.5rem)] font-bold uppercase tracking-wide text-[#F5F7FF]">
@@ -986,7 +1040,7 @@ export function AcademicCalendarClient({
                         hasExams ? `, ${dayExams.length} exam${dayExams.length > 1 ? "s" : ""}` : ""
                       }`}
                       className={cn(
-                        "flex min-h-[50px] min-w-0 cursor-pointer flex-col rounded-xl border p-1.5 text-left transition-colors sm:min-h-[92px] sm:p-2",
+                        "flex min-h-[48px] min-w-0 cursor-pointer touch-manipulation flex-col rounded-xl border p-1 text-left transition-colors sm:min-h-[92px] sm:p-2",
                         isSelected
                           ? "border-[#FF9A35] bg-[#FF9A35]/15 ring-1 ring-[#FF9A35]/70"
                           : cell.isToday

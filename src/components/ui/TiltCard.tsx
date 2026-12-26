@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * Lightweight GPU-accelerated CSS 3D perspective tilt wrapper.
- * Automatically stays flat on reduced-motion preferences and coarse/touch devices
- * so mobile scrolling and purchase taps are never blocked.
+ * Only applies inline transforms while actively hovered on non-touch desktop
+ * devices so mobile scrolling, taps, and text sharpness are never degraded.
  */
 export function TiltCard({
   children,
@@ -19,7 +19,7 @@ export function TiltCard({
   maxTilt?: number;
 }) {
   const prefersReduced = usePrefersReducedMotion();
-  const [transform, setTransform] = useState("perspective(1000px) rotateX(0deg) rotateY(0deg)");
+  const [transform, setTransform] = useState<string | null>(null);
 
   const handleMouseMove = (event: MouseEvent<HTMLDivElement>) => {
     if (prefersReduced) return;
@@ -35,16 +35,17 @@ export function TiltCard({
   };
 
   const reset = () => {
-    setTransform("perspective(1000px) rotateX(0deg) rotateY(0deg)");
+    setTransform(null);
   };
 
   return (
     <div
       onMouseMove={handleMouseMove}
       onMouseLeave={reset}
-      style={{ transform }}
+      style={transform ? { transform } : undefined}
       className={cn(
-        "card-3d-tilt transition-transform duration-300 ease-out",
+        transform && "card-3d-tilt",
+        "transition-transform duration-300 ease-out",
         className
       )}
     >
