@@ -76,7 +76,9 @@ export function reconcileCart(
       notices.push({
         type: "removed_unknown",
         productId: item.productId,
-        message: "An unrecognized item was removed from your cart.",
+        message: item.productId.startsWith("micro-")
+          ? "Micro Suggestion is now included FREE with every ₹29 Complete Subject Suggestion — no separate purchase needed."
+          : "An unrecognized item was removed from your cart.",
       });
       continue;
     }
@@ -220,6 +222,13 @@ export function addProductToCartState(
     };
   }
 
+  if (product.type === "micro_suggestion") {
+    return {
+      nextItems: [...currentItems, { productId, addedAt: nowIso }],
+      added: true,
+    };
+  }
+
   // Product is a Complete Semester Package: replace any overlapping individual subjects
   const includedSubjectIds = new Set(product.includedSubjects.map((s) => s.subjectId));
   let replacedCount = 0;
@@ -259,12 +268,13 @@ export function removeProductFromCartState(
 export function summarizeCartForOrder(items: CartLineItem[]) {
   const hasIndividual = items.some((i) => i.product.type === "individual");
   const hasPackage = items.some((i) => i.product.type === "package");
+
   const productTypeSummary =
     hasIndividual && hasPackage
-      ? "Mixed (Individual + Complete Package)"
+      ? "Mixed (Complete Subject Suggestion + Complete Semester Package — FREE Micro Included)"
       : hasPackage
-        ? "Complete Semester Package"
-        : "Individual Subject Suggestion";
+        ? "Complete Semester Package (+ FREE Micro Suggestions)"
+        : "Complete Subject Suggestion (+ FREE Micro Suggestion)";
 
   const subjectNames: string[] = [];
   const paperCodes: string[] = [];
@@ -272,11 +282,16 @@ export function summarizeCartForOrder(items: CartLineItem[]) {
   for (const item of items) {
     if (item.product.type === "package") {
       for (const s of item.product.includedSubjects) {
-        subjectNames.push(`${s.paperName} [${item.product.department} Sem ${item.product.semester} Pkg]`);
+        subjectNames.push(
+          `${s.paperName} [${item.product.department} Sem ${item.product.semester} Pkg + FREE Micro]`
+        );
         paperCodes.push(s.paperCode);
       }
+    } else if (item.product.type === "micro_suggestion") {
+      subjectNames.push(`${item.product.paperName} [FREE Micro Suggestion]`);
+      paperCodes.push(item.product.paperCode);
     } else {
-      subjectNames.push(item.product.paperName);
+      subjectNames.push(`${item.product.paperName} [+ FREE Micro Suggestion]`);
       paperCodes.push(item.product.paperCode);
     }
   }

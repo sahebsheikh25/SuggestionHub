@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Clock, Package } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Package } from "lucide-react";
 import { SEMESTER_PACKAGES, getPackageBySlug } from "@/data/packages";
 import { AvailabilityBadge } from "@/components/ui/AvailabilityBadge";
 import { PackagePurchasePanel } from "@/components/packages/PackagePurchasePanel";
@@ -156,8 +156,9 @@ export default async function PackageDetailPage({
                         <CheckCircle2 className="h-3 w-3" /> Ready
                       </span>
                     ) : (
-                      <span className="mt-0.5 inline-flex items-center gap-1 font-mono text-[10px] uppercase text-amber-300">
-                        <Clock className="h-3 w-3" /> PDF Pending
+                      <span className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/45 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-emerald-200">
+                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
+                        PDF Pending
                       </span>
                     )}
                   </div>

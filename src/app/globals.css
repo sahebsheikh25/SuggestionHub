@@ -164,6 +164,32 @@ html[data-intro-pending="1"] .app-shell {
   .neon-divider {
     @apply h-px w-full bg-gradient-to-r from-transparent via-cyan-neon/35 to-transparent;
   }
+
+  .review-marquee-ltr {
+    animation: reviewMarqueeLtr 34s linear infinite;
+  }
+
+  .review-marquee-rtl {
+    animation: reviewMarqueeRtl 38s linear infinite;
+  }
+}
+
+@keyframes reviewMarqueeLtr {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes reviewMarqueeRtl {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -232,8 +232,8 @@ export function CheckoutClient() {
             No items in cart for checkout
           </h2>
           <p className="mt-2 max-w-md text-sm text-steel-400">
-            Select published individual suggestions (₹29) or a complete semester package
-            (₹150) first to proceed with UPI payment and checkout.
+            Select Complete Subject Suggestions (₹29 + FREE Micro Suggestion) or a
+            complete semester bundle (₹149) first to proceed with UPI payment and checkout.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link href="/subjects" className="cyber-btn-primary">
@@ -247,8 +247,8 @@ export function CheckoutClient() {
       ) : (
         <form onSubmit={handleSubmit} noValidate className="grid gap-8 lg:grid-cols-12">
           {/* Left column: Customer Details + UPI Payment */}
-          <div className="space-y-6 lg:col-span-7">
-            <div className="cyber-panel p-6 sm:p-7">
+          <div className="min-w-0 space-y-6 lg:col-span-7">
+            <div className="cyber-panel p-4 sm:p-7">
               <h2 className="font-display text-base font-bold uppercase tracking-wider text-white">
                 1. Student & Delivery Details
               </h2>
@@ -444,17 +444,20 @@ export function CheckoutClient() {
                       <div className="min-w-0">
                         <span className="font-mono text-[10px] uppercase tracking-wider text-cyan-neon">
                           {item.product.type === "package"
-                            ? "Complete Package"
-                            : "Individual Subject"}{" "}
+                            ? "Complete Semester Package"
+                            : item.product.type === "micro_suggestion"
+                              ? "Micro Suggestion"
+                              : "Complete Subject Suggestion"}{" "}
                           • {item.product.department} Sem {item.product.semester}
                         </span>
                         <p className="mt-1 font-sans text-sm font-semibold text-white">
                           {item.product.title}
                         </p>
-                        {item.product.type === "individual" ? (
-                          <p className="font-mono text-[11px] text-steel-300">
-                            {item.product.paperCode} •{" "}
-                            <span className={item.product.isAvailable ? "text-emerald-300" : "text-amber-200"}>
+                        {item.product.type !== "package" ? (
+                          <p className="mt-1 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-steel-300">
+                            <span>{item.product.paperCode} •</span>
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/45 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-emerald-200">
+                              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
                               {item.product.isAvailable ? "PDF Ready" : "PDF Pending"}
                             </span>
                           </p>

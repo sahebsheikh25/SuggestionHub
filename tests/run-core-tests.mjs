@@ -16,6 +16,7 @@ function compileProjectModules() {
     "src/types/order.ts",
     "src/types/calendar.ts",
     "src/types/sample.ts",
+    "src/types/review.ts",
     "src/config/site.ts",
     "src/config/google-forms.ts",
     "src/data/domains.ts",
@@ -25,6 +26,7 @@ function compileProjectModules() {
     "src/data/samples/cse-ai.ts",
     "src/data/samples/index.ts",
     "src/data/products.ts",
+    "src/data/micro-suggestion.ts",
     "src/data/packages.ts",
     "src/data/catalog.ts",
     "src/data/calendar.ts",
@@ -37,6 +39,7 @@ function compileProjectModules() {
     "src/lib/order-status.ts",
     "src/lib/order-status-api.ts",
     "src/lib/google-forms.ts",
+    "src/lib/reviews-api.ts",
   ];
 
   const compilerOptions = {
@@ -83,6 +86,7 @@ compileProjectModules();
 const { INITIAL_SUBJECTS } = require(path.join(outDir, "data/subjects.js"));
 const { SUBJECT_SAMPLES, getSampleBySubjectId } = require(path.join(outDir, "data/samples/index.js"));
 const { buildIndividualProducts } = require(path.join(outDir, "data/products.js"));
+const { buildMicroSuggestionProducts } = require(path.join(outDir, "data/micro-suggestion.js"));
 const { buildSemesterPackages } = require(path.join(outDir, "data/packages.js"));
 const {
   reconcileCart,
@@ -119,6 +123,12 @@ const {
   submitOrderToGoogleForms,
   buildGoogleFormsBody,
 } = require(path.join(outDir, "lib/google-forms.js"));
+const {
+  parseApprovedReviews,
+  normalizeSemester,
+  validateReviewSubmission,
+  submitStudentReview,
+} = require(path.join(outDir, "lib/reviews-api.js"));
 
 let passed = 0;
 async function test(name, fn) {
@@ -179,13 +189,13 @@ try {
     const csPkg = packages.find((p) => p.domainId === "cse-cs" && p.semester === 7);
     const aiPkg = packages.find((p) => p.domainId === "cse-ai" && p.semester === 7);
     assert.equal(csePkg.individualTotalValue, 4 * 29); // 116
-    assert.equal(csePkg.savingsAmount, 116 - 150); // -34 (honest negative!)
+    assert.equal(csePkg.savingsAmount, 116 - 149); // -33 (honest negative!)
     assert.equal(csePkg.savingsPercent, 0);
     assert.equal(csPkg.individualTotalValue, 4 * 29); // 116
-    assert.equal(csPkg.savingsAmount, 116 - 150); // -34 (honest negative!)
+    assert.equal(csPkg.savingsAmount, 116 - 149); // -33 (honest negative!)
     assert.equal(csPkg.savingsPercent, 0);
     assert.equal(aiPkg.individualTotalValue, 4 * 29); // 116
-    assert.equal(aiPkg.savingsAmount, 116 - 150); // -34 (honest negative!)
+    assert.equal(aiPkg.savingsAmount, 116 - 149); // -33 (honest negative!)
     assert.equal(aiPkg.savingsPercent, 0);
   });
 
@@ -239,7 +249,7 @@ try {
     assert.equal(res.notice.type, "replaced_by_package");
     const reconciled = reconcileCart(res.nextItems, pubCatalog);
     assert.equal(reconciled.itemCount, 1);
-    assert.equal(reconciled.total, 150);
+    assert.equal(reconciled.total, 149);
 
     // Trying to add an individual already inside the Regular CSE package must be blocked
     const blocked = addProductToCartState(res.nextItems, "ind-cse-sem7-hsmc701", pubCatalog);
@@ -249,12 +259,59 @@ try {
     const independent = addProductToCartState(res.nextItems, "ind-cse-ai-sem7-hsmc701", pubCatalog);
     assert.equal(independent.added, true);
     const combined = reconcileCart(independent.nextItems, pubCatalog);
-    assert.equal(combined.total, 150 + 29);
+    assert.equal(combined.total, 149 + 29);
 
     const summary = summarizeCartForOrder(combined.items);
-    assert.equal(summary.productTypeSummary, "Mixed (Individual + Complete Package)");
+    assert.equal(
+      summary.productTypeSummary,
+      "Mixed (Complete Subject Suggestion + Complete Semester Package — FREE Micro Included)"
+    );
     assert.match(summary.paperCodesSummary, /PEC-CS701B/);
     assert.match(summary.paperCodesSummary, /HSMC701/);
+  });
+
+  await test("Micro Suggestion is bundled FREE with ₹29 & ₹149 orders (not sold separately) and has separate PDFs", () => {
+    const microProducts = buildMicroSuggestionProducts(INITIAL_SUBJECTS);
+    const completeProducts = buildIndividualProducts(INITIAL_SUBJECTS);
+    const packages = buildSemesterPackages(INITIAL_SUBJECTS);
+    const purchasableCatalog = [...completeProducts, ...packages];
+
+    assert.equal(microProducts.length, 12);
+    for (const mp of microProducts) {
+      assert.equal(mp.type, "micro_suggestion");
+      assert.equal(mp.price, 0);
+      assert.equal(mp.isOrderable, false); // FREE with ₹29 & ₹149, never sold separately
+      assert.match(mp.samplePdfUrl, /^\/samples\/micro-suggestion\/.+\.pdf$/);
+      const diskPath = path.join(rootDir, "public", mp.samplePdfUrl.replace(/^\//, ""));
+      assert.equal(fs.existsSync(diskPath), true, `Missing Micro Suggestion PDF: ${diskPath}`);
+    }
+
+    // Any stale micro-* ID left in localStorage must be dropped with a clear FREE notice
+    const staleMicro = parseStoredCart(JSON.stringify([{ productId: "micro-cse-sem7-pec-cs701b" }]));
+    const recStale = reconcileCart(staleMicro, purchasableCatalog);
+    assert.equal(recStale.itemCount, 0);
+    assert.match(recStale.notices[0].message, /FREE/);
+
+    // ₹29 individual order includes FREE Micro Suggestion in order summary
+    const recComplete = reconcileCart(
+      parseStoredCart(JSON.stringify([{ productId: "ind-cse-sem7-pec-cs701b" }])),
+      purchasableCatalog
+    );
+    assert.equal(recComplete.total, 29);
+    const indSummary = summarizeCartForOrder(recComplete.items);
+    assert.equal(indSummary.productTypeSummary, "Complete Subject Suggestion (+ FREE Micro Suggestion)");
+    assert.equal(indSummary.selectedSubjectsSummary, "Cloud Computing [+ FREE Micro Suggestion]");
+    assert.equal(indSummary.paperCodesSummary, "PEC-CS701B");
+
+    // ₹149 semester bundle includes FREE Micro Suggestions for every included subject
+    const recPkg = reconcileCart(
+      parseStoredCart(JSON.stringify([{ productId: "pkg-cse-sem7" }])),
+      purchasableCatalog
+    );
+    assert.equal(recPkg.total, 149);
+    const pkgSummary = summarizeCartForOrder(recPkg.items);
+    assert.equal(pkgSummary.productTypeSummary, "Complete Semester Package (+ FREE Micro Suggestions)");
+    assert.match(pkgSummary.selectedSubjectsSummary, /FREE Micro/);
   });
 
   await test("Validation enforces all 6 required student fields and UTR", () => {
@@ -621,6 +678,169 @@ try {
       assert.equal(fullText.includes("100% common"), false);
       assert.equal(fullText.includes("guaranteed"), false);
     }
+  });
+
+  await test("Approved student reviews parser handles empty [], strips PII, skips Pending/Rejected, and rejects invalid JSON", () => {
+    assert.deepEqual(parseApprovedReviews([]), []);
+    assert.equal(parseApprovedReviews({ error: "not an array" }), null);
+
+    const parsed = parseApprovedReviews([
+      {
+        name: "Test Reviewer",
+        department: "CSE-CS",
+        semester: "7th",
+        rating: 9, // clamped to 5
+        review: "Very helpful notes!",
+        avatarId: "avatar-03",
+        email: "private@example.com",
+        mobile: "9999999999",
+        orderReference: "SUG-PRIVATE",
+      },
+      {
+        name: "Pending Student",
+        department: "CSE",
+        semester: "7th",
+        rating: 4,
+        review: "Should not appear",
+        status: "Pending",
+      },
+      {
+        name: "Rejected Student",
+        department: "CSE",
+        semester: "7th",
+        rating: 1,
+        review: "Should not appear",
+        status: "Rejected",
+      },
+    ]);
+
+    assert.equal(parsed.length, 1);
+    assert.equal(parsed[0].rating, 5);
+    assert.equal(parsed[0].avatarId, "avatar-03");
+    assert.equal("email" in parsed[0], false);
+    assert.equal("mobile" in parsed[0], false);
+    assert.equal("orderReference" in parsed[0], false);
+  });
+
+  await test("Native review submission validates fields, strips privileged fields, and rejects HTML/fake success", async () => {
+    const invalid = validateReviewSubmission({
+      name: "A",
+      department: "ECE",
+      semester: "9th",
+      rating: 0,
+      review: "short",
+      orderReference: "bad ref!!",
+      consent: false,
+    });
+    assert.equal(invalid.isValid, false);
+    assert.equal(Object.keys(invalid.errors).length, 7);
+
+    const validInput = {
+      name: "Aarav Sen",
+      department: "CSE",
+      semester: "7th",
+      rating: 5,
+      review: "Clear, exam-oriented notes that helped me revise quickly.",
+      orderReference: "sug-20261226-abc123",
+      consent: true,
+      submissionId: "REV-TEST-001",
+    };
+    assert.equal(validateReviewSubmission(validInput).isValid, true);
+
+    // Intercept global fetch to verify CORS-safe POST, stripped privileged fields, and HTML rejection
+    const realFetch = globalThis.fetch;
+    let capturedBody = null;
+    let capturedContentType = null;
+
+    try {
+      globalThis.fetch = async (_url, init) => {
+        capturedContentType = init?.headers?.["Content-Type"];
+        capturedBody = JSON.parse(String(init?.body || "{}"));
+        return new Response("<!DOCTYPE html><html>Script function not found: doPost</html>", {
+          status: 200,
+          headers: { "content-type": "text/html; charset=utf-8" },
+        });
+      };
+
+      const htmlRes = await submitStudentReview(
+        {
+          ...validInput,
+          approvalStatus: "Approved",
+          adminNotes: "hacked",
+          avatarId: "avatar-99",
+        },
+        "https://example.invalid/exec"
+      );
+      assert.equal(htmlRes.ok, false);
+      assert.equal(htmlRes.reason, "INVALID_RESPONSE");
+      assert.match(htmlRes.message, /doPost/i);
+      assert.equal(capturedContentType, "text/plain;charset=utf-8");
+      assert.equal("approvalStatus" in capturedBody, false);
+      assert.equal("adminNotes" in capturedBody, false);
+      assert.equal("avatarId" in capturedBody, false);
+      assert.equal(capturedBody.orderReference, "SUG-20261226-ABC123");
+      assert.equal(capturedBody.semester, "7th Semester");
+
+      // Semester normalization accepts all 8 semesters (case/whitespace/short-form tolerant)
+      assert.equal(normalizeSemester("1st Semester"), "1st Semester");
+      assert.equal(normalizeSemester("  4TH   semester "), "4th Semester");
+      assert.equal(normalizeSemester("7th"), "7th Semester");
+      assert.equal(normalizeSemester("8"), "8th Semester");
+      assert.equal(normalizeSemester("9th Semester"), null);
+      assert.equal(normalizeSemester("INVALID"), null);
+
+      // Same-origin /api/reviews proxy sends application/json and accepts live { success: true }
+      let proxyContentType = null;
+      globalThis.fetch = async (_url, init) => {
+        proxyContentType = init?.headers?.["Content-Type"];
+        return new Response(JSON.stringify({ success: true, status: "Pending" }), {
+          status: 201,
+          headers: { "content-type": "application/json" },
+        });
+      };
+      const proxyOk = await submitStudentReview(validInput);
+      assert.equal(proxyOk.ok, true);
+      assert.equal(proxyContentType, "application/json");
+
+      // Duplicate response handled explicitly
+      globalThis.fetch = async () =>
+        new Response(
+          JSON.stringify({
+            ok: false,
+            error: "DUPLICATE_SUBMISSION",
+            message: "Already submitted.",
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        );
+      const dupRes = await submitStudentReview(validInput, "https://example.invalid/exec");
+      assert.equal(dupRes.ok, false);
+      assert.equal(dupRes.reason, "DUPLICATE_SUBMISSION");
+
+      // Accepted JSON response returns exact pending confirmation message
+      globalThis.fetch = async () =>
+        new Response(JSON.stringify({ ok: true, status: "pending" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      const okRes = await submitStudentReview(validInput, "https://example.invalid/exec");
+      assert.equal(okRes.ok, true);
+      assert.equal(
+        okRes.message,
+        "Your review has been submitted successfully and is awaiting verification."
+      );
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+
+    // parseApprovedReviews must deduplicate identical rows and reject non-Approved status / missing consent
+    const deduped = parseApprovedReviews([
+      { name: "Same", department: "CSE", semester: "7th", rating: 5, review: "Helpful review text here.", status: "Approved", consent: true },
+      { name: "Same", department: "CSE", semester: "7th", rating: 5, review: "Helpful review text here.", status: "Approved", consent: true },
+      { name: "NoConsent", department: "CSE", semester: "7th", rating: 5, review: "Should be hidden.", status: "Approved", consent: false },
+      { name: "Wait", department: "CSE", semester: "7th", rating: 5, review: "Still pending.", approvalStatus: "Pending" },
+    ]);
+    assert.equal(deduped.length, 1);
+    assert.equal(deduped[0].name, "Same");
   });
 
   console.log(`\nALL ${passed} CORE TESTS PASSED.`);

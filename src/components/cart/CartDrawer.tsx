@@ -107,8 +107,20 @@ export function CartDrawer() {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="rounded-md bg-cyan-neon/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-cyan-neon">
-                              {item.product.type === "package" ? "Complete Package" : "Individual"}
+                            <span
+                              className={`rounded-md px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider ${
+                                item.product.type === "micro_suggestion"
+                                  ? "border border-[#20D9FF]/35 bg-[#20D9FF]/15 text-[#20D9FF]"
+                                  : item.product.type === "package"
+                                    ? "bg-violet-electric/15 text-violet-neon"
+                                    : "bg-[#FF8A24]/15 text-[#FFAA45]"
+                              }`}
+                            >
+                              {item.product.type === "package"
+                                ? "Complete Package"
+                                : item.product.type === "micro_suggestion"
+                                  ? "Micro Suggestion"
+                                  : "Complete Suggestion"}
                             </span>
                             <span className="font-mono text-[10px] text-steel-400">
                               {item.product.department} • Sem {item.product.semester}
@@ -117,7 +129,7 @@ export function CartDrawer() {
                           <p className="mt-2 font-sans text-base font-semibold text-white">
                             {item.product.title}
                           </p>
-                          {item.product.type === "individual" ? (
+                          {item.product.type !== "package" ? (
                             <p className="font-mono text-xs text-steel-300">
                               {item.product.paperCode} • {item.product.paperType}
                             </p>

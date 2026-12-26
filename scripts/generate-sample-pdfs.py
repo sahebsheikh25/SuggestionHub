@@ -1496,7 +1496,7 @@ def render_cover_page(c: canvas.Canvas, subj: dict, styles: dict):
     draw_callout(
         c,
         "HONEST ACADEMIC NOTICE",
-        "This 8-page PDF is an illustrative SAMPLE COPY booklet demonstrating SuggestionHub's structured notes, diagrams, solved examples, practice questions, and revision layout. It does NOT represent an official MAKAUT syllabus release or guarantee exam questions. Full subject suggestions: Rs. 29 each (Rs. 150 semester bundle) via manual UPI verification.",
+        "This 8-page PDF is an illustrative SAMPLE COPY booklet demonstrating SuggestionHub's structured notes, diagrams, solved examples, practice questions, and revision layout. It does NOT represent an official MAKAUT syllabus release or guarantee exam questions. Full subject suggestions: Rs. 29 each (+ FREE Micro Suggestion) or Rs. 149 semester bundle via manual UPI verification.",
         styles,
         MARGIN_X,
         y,
@@ -1817,7 +1817,7 @@ def render_revision_page(c: canvas.Canvas, subj: dict, extra: dict, styles: dict
     c.drawString(MARGIN_X + 12, y - 7.5 * mm, "SuggestionHub — Complete Study Material Pricing")
     c.setFont("Helvetica", 8.4)
     c.setFillColor(colors.HexColor("#E2E8F0"))
-    c.drawString(MARGIN_X + 12, y - 13.5 * mm, "Individual Subject: Rs. 29   |   Complete Semester Bundle: Rs. 150   |   Manual UPI Verification")
+    c.drawString(MARGIN_X + 12, y - 13.5 * mm, "Individual Subject: Rs. 29 (+ FREE Micro)   |   Complete Semester Bundle: Rs. 149   |   Manual UPI Verification")
     c.setFont("Helvetica-Bold", 7.6)
     c.setFillColor(colors.HexColor("#7DD3FC"))
     c.drawString(MARGIN_X + 12, y - 19.5 * mm, "Support: tmsnsecure@gmail.com   •   Telegram: @tmsnsecurity   •   POWERED BY SN SECURITY")

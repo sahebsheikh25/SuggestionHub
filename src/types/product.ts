@@ -1,6 +1,6 @@
 import type { DepartmentLabel, DomainId, PaperType, SemesterNumber } from "./academic";
 
-export type ProductType = "individual" | "package";
+export type ProductType = "individual" | "micro_suggestion" | "package";
 
 export interface BaseProduct {
   id: string;
@@ -57,4 +57,17 @@ export interface SemesterPackageProduct extends BaseProduct {
   savingsPercent: number;
 }
 
-export type CatalogProduct = IndividualProduct | SemesterPackageProduct;
+export interface MicroSuggestionProduct extends BaseProduct {
+  type: "micro_suggestion";
+  subjectId: string;
+  paperCode: string;
+  paperName: string;
+  paperType: PaperType;
+  scopeNotes: string[];
+  samplePdfUrl: string;
+}
+
+export type CatalogProduct =
+  | IndividualProduct
+  | MicroSuggestionProduct
+  | SemesterPackageProduct;

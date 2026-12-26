@@ -6,6 +6,11 @@ import { SEMESTER_PACKAGES } from "./packages";
 import { INDIVIDUAL_PRODUCTS } from "./products";
 import { INITIAL_SUBJECTS } from "./subjects";
 
+/**
+ * Purchasable catalog products.
+ * Micro Suggestion PDFs are NOT sold separately — they are included FREE automatically
+ * with every ₹29 Complete Subject Suggestion and every ₹149 Complete Semester Package.
+ */
 export const ALL_CATALOG_PRODUCTS: CatalogProduct[] = [
   ...INDIVIDUAL_PRODUCTS,
   ...SEMESTER_PACKAGES,

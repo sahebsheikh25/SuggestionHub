@@ -134,14 +134,14 @@ export function BrandLogo({
   const iconOnly = variant === "icon";
 
   return (
-    <div className={cn("flex min-w-0 items-center gap-2.5 sm:gap-3", className)}>
-      <div className="relative flex h-10 w-10 shrink-0 items-center justify-center">
+    <div className={cn("flex min-w-0 items-center gap-2 min-[360px]:gap-2.5 sm:gap-3", className)}>
+      <div className="relative flex h-9 w-9 shrink-0 items-center justify-center min-[360px]:h-10 min-[360px]:w-10">
         {!isMono && !isLight && (
           <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-[#FF8A24]/30 via-[#20D9FF]/25 to-[#9875FF]/35 blur-[5px]" />
         )}
         <div
           className={cn(
-            "relative flex h-10 w-10 items-center justify-center rounded-xl border",
+            "relative flex h-9 w-9 items-center justify-center rounded-xl border min-[360px]:h-10 min-[360px]:w-10",
             isMono
               ? "border-current/40 bg-transparent text-white"
               : isLight
@@ -151,7 +151,7 @@ export function BrandLogo({
         >
           <BrandLogoMark
             variant={isMono ? "mono" : isLight ? "light" : "full"}
-            className="h-7 w-7"
+            className="h-6 w-6 min-[360px]:h-7 min-[360px]:w-7"
           />
         </div>
       </div>
@@ -160,7 +160,7 @@ export function BrandLogo({
         <div className="min-w-0 leading-none">
           <span
             className={cn(
-              "block truncate font-display text-[15px] font-extrabold tracking-[0.04em] sm:text-lg",
+              "block truncate font-display text-[13px] font-extrabold tracking-[0.015em] min-[360px]:text-[15px] min-[360px]:tracking-[0.04em] sm:text-lg",
               isLight ? "text-slate-900" : "text-[#F5F7FF]"
             )}
           >
@@ -185,7 +185,7 @@ export function BrandLogo({
           {!compact && (
             <span
               className={cn(
-                "mt-1 block truncate font-mono text-[9.5px] uppercase tracking-[0.16em] sm:text-[10.5px]",
+                "mt-1 block truncate font-mono text-[8.5px] uppercase tracking-[0.08em] min-[360px]:text-[9.5px] min-[360px]:tracking-[0.16em] sm:text-[10.5px]",
                 isMono
                   ? "text-white/80"
                   : isLight

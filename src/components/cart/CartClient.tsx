@@ -44,9 +44,9 @@ export function CartClient() {
             Your cart is currently empty
           </h2>
           <p className="mt-3 max-w-lg text-base leading-relaxed text-steel-300">
-            Browse CSE, CSE-AI, and CSE-CS subjects across semesters. Once suggestion
-            PDFs are published by the owner, you can add individual subjects (₹29) or
-            complete semester packages (₹150).
+            Browse CSE, CSE-AI, and CSE-CS subjects across semesters. Add Complete
+            Subject Suggestions (₹29 + FREE Micro Suggestion) or Complete Semester Bundles
+            (₹149 with FREE Micro notes for every subject).
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <Link href="/subjects" className="cyber-btn-primary">
@@ -88,10 +88,20 @@ export function CartClient() {
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md border border-cyan-neon/35 bg-cyan-neon/10 px-2.5 py-1 font-mono text-xs uppercase tracking-wider text-cyan-neon">
+                    <span
+                      className={`rounded-md border px-2.5 py-1 font-mono text-xs uppercase tracking-wider ${
+                        item.product.type === "micro_suggestion"
+                          ? "border-[#20D9FF]/45 bg-[#20D9FF]/15 text-[#20D9FF]"
+                          : item.product.type === "package"
+                            ? "border-violet-electric/45 bg-violet-electric/15 text-violet-neon"
+                            : "border-[#FF8A24]/45 bg-[#FF8A24]/15 text-[#FFAA45]"
+                      }`}
+                    >
                       {item.product.type === "package"
                         ? "Complete Semester Package"
-                        : "Individual Subject"}
+                        : item.product.type === "micro_suggestion"
+                          ? "Micro Suggestion"
+                          : "Complete Subject Suggestion"}
                     </span>
                     <span className="font-mono text-xs text-steel-300">
                       {item.product.department} • Semester {item.product.semester}
@@ -102,7 +112,7 @@ export function CartClient() {
                     {item.product.title}
                   </h3>
 
-                  {item.product.type === "individual" ? (
+                  {item.product.type !== "package" ? (
                     <p className="mt-1.5 font-mono text-xs text-steel-300">
                       {item.product.paperCode} • {item.product.paperType} • Qty: 1
                     </p>

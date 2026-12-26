@@ -432,9 +432,9 @@ export function SampleCopyPreview({
         <button
           type="button"
           onClick={() => openViewer(1, "single")}
-          className="mt-2 inline-flex min-h-[40px] w-full touch-manipulation items-center justify-center gap-1.5 rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#FFAA45] transition-colors hover:border-[#FFAA45] hover:bg-[#FF8A24]/20"
+          className="inline-flex min-h-[36px] w-full touch-manipulation items-center justify-center gap-1.5 rounded-lg border border-[#FF8A24]/45 bg-[#FF8A24]/10 px-2.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#FFAA45] transition-colors hover:border-[#FFAA45] hover:bg-[#FF8A24]/20"
         >
-          <Eye className="h-3.5 w-3.5" /> PREVIEW SAMPLE PDF
+          <Eye className="h-3.5 w-3.5" /> Preview Complete
         </button>
         {portalModal}
       </>
@@ -629,7 +629,7 @@ export function SampleCopyPreview({
       <div className="cyber-panel flex flex-col justify-between gap-4 border-[#FF8A24]/35 p-4 sm:flex-row sm:items-center sm:p-6">
         <div className="space-y-1">
           <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#FFAA45]">
-            Individual Subject Suggestion — {formatINR(product.price)}
+            Complete Subject Suggestion — {formatINR(product.price)}
           </p>
           <p className="font-display text-base font-bold uppercase tracking-wide text-[#F5F7FF] sm:text-lg">
             {product.paperName} ({product.paperCode})

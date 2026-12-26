@@ -663,7 +663,7 @@ export function AcademicCalendarClient({
           </div>
         </TiltCard>
 
-        <TiltCard maxTilt={4} className="col-span-2 sm:col-span-2 lg:col-span-1">
+        <TiltCard maxTilt={4} className="col-span-2 min-w-0 sm:col-span-2 lg:col-span-1">
           <div className="cyber-panel h-full border-violet-electric/35 p-4">
             <p className="font-mono text-[11px] uppercase tracking-wider text-violet-neon">
               Next Examination
@@ -693,7 +693,7 @@ export function AcademicCalendarClient({
       </section>
 
       {/* Domain Cards (3 separate academic calendar tracks with distinct identities) */}
-      <section className="grid gap-4 md:grid-cols-3">
+      <section className="grid min-w-0 gap-4 md:grid-cols-3">
         {DOMAINS.map((domain) => {
           const active = domainFilter === domain.id;
           const accent = getDomainAccent(domain.id);
@@ -705,18 +705,18 @@ export function AcademicCalendarClient({
               type="button"
               onClick={() => handleDomainChange(active ? "all" : domain.id)}
               className={cn(
-                "flex items-center justify-between gap-3 rounded-2xl border p-4 text-left backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 active:scale-[0.99]",
+                "flex w-full min-w-0 items-center justify-between gap-2.5 overflow-hidden rounded-2xl border p-3.5 text-left backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 active:scale-[0.99] sm:gap-3 sm:p-4",
                 accent.card,
                 active && "ring-2 ring-[#20D9FF]/60 shadow-[0_0_24px_rgba(32,217,255,0.22)]"
               )}
             >
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-[#090D18]/90">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-[#090D18]/90 sm:h-11 sm:w-11">
                   <DomainIcon className={cn("h-5 w-5", accent.iconColor)} />
                 </span>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className={cn("h-2 w-2 rounded-full", accent.dot)} />
+                    <span className={cn("h-2 w-2 shrink-0 rounded-full", accent.dot)} />
                     <span className="font-display text-base font-bold uppercase text-[#F5F7FF]">
                       {domain.code}
                     </span>

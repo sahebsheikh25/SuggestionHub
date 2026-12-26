@@ -97,12 +97,16 @@ export function ExamPrepBanner({
             </h2>
 
             <p className="font-sans text-[clamp(1rem,0.95rem+0.25vw,1.18rem)] font-semibold leading-snug text-[#F5F7FF]">
-              {supporting}
+              {hasVerifiedData ? supporting : "Complete Subject Preparation + FREE Micro Revision Notes — Just ₹29!"}
             </p>
 
-            {description && (
+            {description ? (
               <p className="max-w-2xl text-sm leading-relaxed text-[#B8C3D9]">
                 {description}
+              </p>
+            ) : (
+              <p className="max-w-2xl text-sm leading-relaxed text-[#B8C3D9]">
+                Approx. 30 Pages of Suggestions with Answers + FREE Micro Notes (4–5 pages) • Complete Semester Bundle — Now Just ₹149!
               </p>
             )}
 
@@ -199,7 +203,7 @@ export function ExamPrepBanner({
                     <span className="block h-1 w-16 rounded-full bg-white/25" />
                   </div>
                   <span className="font-mono text-[9px] font-bold text-[#20D9FF]">
-                    ₹29 / ₹150
+                    ₹29 / ₹149
                   </span>
                 </motion.div>
               </div>

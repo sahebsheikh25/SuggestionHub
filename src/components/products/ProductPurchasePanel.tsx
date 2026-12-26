@@ -55,7 +55,7 @@ export function ProductPurchasePanel({ product }: { product: IndividualProduct }
     <div className="cyber-panel border-[#FF8A24]/30 p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-mono text-xs uppercase tracking-widest text-[#FFAA45]">
-          Individual Subject Suggestion
+          Complete Subject Suggestion
         </p>
         <ExamHighlightBadge label="EXAM-FOCUSED PREPARATION" />
       </div>
@@ -67,8 +67,9 @@ export function ProductPurchasePanel({ product }: { product: IndividualProduct }
       </div>
 
       <p className="mt-3 text-sm leading-relaxed text-[#B8C3D9]">
-        Quantity is fixed to 1 digital copy. Paid PDFs are delivered manually via Email
-        or WhatsApp after payment verification by SN Security.
+        Includes <strong>both</strong> the Complete Subject Suggestion PDF with answers
+        and a separate <strong className="text-emerald-300">FREE Micro Suggestion PDF</strong>{" "}
+        (4–5 page condensed revision notes). Delivered via email after UPI verification.
       </p>
 
       {!product.isAvailable && (
@@ -114,7 +115,7 @@ export function ProductPurchasePanel({ product }: { product: IndividualProduct }
                 </>
               ) : (
                 <>
-                  <Zap className="h-4 w-4" /> Buy Now — {formatINR(product.price)}
+                  <Zap className="h-4 w-4" /> Buy Now — {formatINR(product.price)} (+ FREE Micro)
                 </>
               )}
             </button>

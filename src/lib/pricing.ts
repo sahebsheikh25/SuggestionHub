@@ -6,9 +6,9 @@ export function formatINR(amount: number): string {
 }
 
 export function getAuthoritativePrice(product: CatalogProduct): number {
-  return product.type === "package"
-    ? PRICING.COMPLETE_PACKAGE_PRICE
-    : PRICING.INDIVIDUAL_SUBJECT_PRICE;
+  if (product.type === "package") return PRICING.COMPLETE_PACKAGE_PRICE;
+  if (product.type === "micro_suggestion") return PRICING.MICRO_SUGGESTION_PRICE;
+  return PRICING.INDIVIDUAL_SUBJECT_PRICE;
 }
 
 export function calculatePackageValue(pkg: SemesterPackageProduct) {

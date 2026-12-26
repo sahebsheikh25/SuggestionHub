@@ -139,7 +139,7 @@ export function Navbar() {
         >
           <div
             className={cn(
-              "flex h-16 items-center justify-between px-4 transition-colors duration-200 sm:px-6 lg:h-[68px] lg:rounded-[15px]",
+              "flex h-16 items-center justify-between gap-2 px-3 transition-colors duration-200 min-[360px]:px-4 sm:px-6 lg:h-[68px] lg:rounded-[15px]",
               "border-b border-cyan-neon/15 lg:border-b-0",
               scrolled
                 ? "bg-[#03050a]/95 lg:backdrop-blur-xl"
@@ -235,14 +235,14 @@ export function Navbar() {
                     onClick={closeMore}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex min-h-[52px] touch-manipulation flex-col items-center justify-center gap-1 rounded-xl border px-1 py-1.5 transition-colors active:scale-95",
+                      "flex min-h-[52px] touch-manipulation flex-col items-center justify-center gap-1 rounded-xl border px-0.5 py-1.5 transition-colors active:scale-95 min-[360px]:px-1",
                       active
                         ? "border-cyan-neon/40 bg-gradient-to-b from-cyan-neon/20 to-violet-electric/15 text-cyan-neon"
                         : "border-transparent text-steel-200 hover:bg-white/5 hover:text-white"
                     )}
                   >
                     <Icon className="h-5 w-5 shrink-0" />
-                    <span className="max-w-full truncate font-sans text-[11px] font-semibold leading-none tracking-wide">
+                    <span className="max-w-full truncate font-sans text-[10px] font-semibold leading-none tracking-normal min-[360px]:text-[11px] min-[360px]:tracking-wide">
                       {item.label}
                     </span>
                   </Link>
@@ -275,7 +275,7 @@ export function Navbar() {
                     </span>
                   )}
                 </span>
-                <span className="max-w-full truncate font-sans text-[11px] font-semibold leading-none tracking-wide">
+                <span className="max-w-full truncate font-sans text-[10px] font-semibold leading-none tracking-normal min-[360px]:text-[11px] min-[360px]:tracking-wide">
                   More
                 </span>
               </button>

@@ -14,9 +14,24 @@ export const BRAND = {
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://suggestion-sn-security.vercel.app",
 } as const;
 
+function parseOptionalPrice(raw: string | undefined): number | null {
+  if (!raw) return null;
+  const n = Number(raw.trim());
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+}
+
 export const PRICING = {
+  /** Micro Suggestion (4–5 pages condensed notes) is included FREE with ₹29 & ₹149 purchases. */
+  MICRO_SUGGESTION_PRICE: 0,
   INDIVIDUAL_SUBJECT_PRICE: 29,
-  COMPLETE_PACKAGE_PRICE: 150,
+  COMPLETE_PACKAGE_PRICE: 149,
+  /**
+   * Optional genuine previous prices / documented MRP (env-driven ONLY).
+   * Left null by default so no unverified strikethrough discounts are fabricated.
+   * Set NEXT_PUBLIC_INDIVIDUAL_MRP / NEXT_PUBLIC_PACKAGE_MRP only when genuinely documented.
+   */
+  INDIVIDUAL_REFERENCE_PRICE: parseOptionalPrice(process.env.NEXT_PUBLIC_INDIVIDUAL_MRP),
+  PACKAGE_REFERENCE_PRICE: parseOptionalPrice(process.env.NEXT_PUBLIC_PACKAGE_MRP),
   CURRENCY_CODE: "INR",
   CURRENCY_SYMBOL: "₹",
 } as const;
@@ -82,3 +97,12 @@ export function isLiveStatusConfigured(): boolean {
   const url = ORDER_STATUS_CONFIG.endpointUrl;
   return Boolean(url && /^https:\/\/.+/.test(url));
 }
+
+/**
+ * Student Reviews live refresh configuration.
+ * Only genuine, admin-approved reviews from the live API are ever displayed.
+ */
+export const REVIEWS_CONFIG = {
+  /** Keep approved live reviews fresh automatically (20 seconds). */
+  refreshIntervalMs: 20_000,
+} as const;

@@ -224,7 +224,7 @@ function OrderingVisual({
             transition={{ duration: 2.2, delay: 0.7, repeat: Infinity }}
             className="rounded-md border border-[#25D6A2]/45 bg-[#25D6A2]/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[#25D6A2]"
           >
-            ₹150
+            ₹149
           </motion.span>
         </div>
       </div>
@@ -303,7 +303,7 @@ const FEATURES = [
     number: "04",
     title: "Simple ordering experience",
     description:
-      "Clear ₹29 individual / ₹150 package pricing, personal UPI checkout, and manual verification.",
+      "Clear ₹29 (+ FREE Micro) / ₹149 bundle pricing, personal UPI checkout, and manual verification.",
     border: "hover:border-[#25D6A2]/60 hover:shadow-[0_0_26px_rgba(37,214,162,0.26)]",
     badge: "border-[#25D6A2]/45 bg-[#25D6A2]/10 text-[#25D6A2]",
     dot: "bg-[#25D6A2]",

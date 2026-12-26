@@ -16,7 +16,7 @@ export default function SubjectsPage() {
         eyebrow="Complete Catalog"
         title="Subjects &"
         highlight="Semester Packages"
-        description="Search by subject name or paper code. Individual subject suggestions are ₹29; complete semester packages are ₹150 and are unlocked only when every included PDF is published."
+        description="Search by subject name or paper code. Complete Subject Suggestions are ₹29 (with FREE Micro Suggestion notes included); complete semester bundles are ₹149 (with FREE Micro notes for every subject)."
       />
       <div className="mt-7">
         <ExamPrepBanner compact />

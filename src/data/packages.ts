@@ -10,7 +10,7 @@ import { INITIAL_SUBJECTS } from "./subjects";
  * 1. Only created for domain+semester groups that have actual catalog subjects.
  * 2. Marked `isAvailable: true` ONLY if ALL subjects in that group are published.
  *    If even one subject PDF is missing, it shows "Complete Package Coming Soon".
- * 3. Package price is always ₹150.
+ * 3. Package price is always ₹149 (includes FREE Micro Suggestion PDFs).
  * 4. Savings are calculated honestly against (subjectCount * ₹29).
  *    Never invent discounts; negative savings means buying individually is cheaper.
  */
@@ -67,8 +67,8 @@ export function buildSemesterPackages(
         ? "Suggestions Available"
         : "PDF Pending • Order Request",
       description: allPublished
-        ? `Includes all ${totalSubjects} published MAKAUT ${department} Semester ${semester} subject suggestions delivered manually after payment verification.`
-        : `Covers all ${totalSubjects} listed ${department} Semester ${semester} subjects. PDFs are currently pending owner publication (${publishedSubjectsCount}/${totalSubjects} published) and will be delivered manually after payment verification.`,
+        ? `Includes all ${totalSubjects} published MAKAUT ${department} Semester ${semester} Complete Subject Suggestion PDFs plus their FREE Micro Suggestion PDFs, delivered after payment verification.`
+        : `Covers all ${totalSubjects} listed ${department} Semester ${semester} subjects with FREE Micro Suggestion PDFs included. PDFs are currently pending owner publication (${publishedSubjectsCount}/${totalSubjects} published) and will be delivered after payment verification.`,
       addedAt: latestAddedAt,
       includedSubjects: groupSubjects.map((s) => ({
         subjectId: s.id,

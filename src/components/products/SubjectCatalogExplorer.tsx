@@ -38,7 +38,7 @@ export function SubjectCatalogExplorer({
       if (availabilityFilter === "coming-soon" && item.isAvailable) return false;
 
       if (q) {
-        if (item.type === "individual") {
+        if (item.type !== "package") {
           const match =
             item.paperName.toLowerCase().includes(q) ||
             item.paperCode.toLowerCase().includes(q) ||
@@ -62,8 +62,8 @@ export function SubjectCatalogExplorer({
       if (sortBy === "price-asc") return a.price - b.price;
       if (sortBy === "price-desc") return b.price - a.price;
       if (sortBy === "code-asc") {
-        const codeA = a.type === "individual" ? a.paperCode : a.slug;
-        const codeB = b.type === "individual" ? b.paperCode : b.slug;
+        const codeA = a.type !== "package" ? a.paperCode : a.slug;
+        const codeB = b.type !== "package" ? b.paperCode : b.slug;
         return codeA.localeCompare(codeB);
       }
       return b.addedAt.localeCompare(a.addedAt);
@@ -147,8 +147,8 @@ export function SubjectCatalogExplorer({
             className="cyber-input text-sm"
           >
             <option value="all">All Types</option>
-            <option value="individual">Individual (₹29)</option>
-            <option value="package">Full Package (₹150)</option>
+            <option value="individual">Individual (₹29 + FREE Micro)</option>
+            <option value="package">Semester Bundle (₹149)</option>
           </select>
 
           <div className="grid grid-cols-2 gap-2 lg:col-span-1 lg:grid-cols-1">

@@ -246,7 +246,7 @@ function StepThreeVisual({
         <div>
           <span className="block h-1 w-7 rounded-full bg-white/25" />
           <span className="mt-1 block font-mono text-[10px] font-bold text-[#FFAA45]">
-            ₹150
+            ₹149
           </span>
         </div>
       </motion.div>
@@ -377,7 +377,7 @@ const STEPS = [
   {
     step: "03",
     title: "Explore Subjects",
-    description: "Review paper codes, ₹29 individual suggestions, or ₹150 semester bundles.",
+    description: "Review paper codes, ₹29 suggestions (+ FREE Micro notes), or ₹149 semester bundles.",
   },
   {
     step: "04",

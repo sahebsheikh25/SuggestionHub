@@ -467,6 +467,33 @@ export function OrderConfirmationClient() {
         </ul>
       </div>
 
+      {/* Registered Email & Spam / Junk Folder Delivery Notice */}
+      <div className="flex items-start gap-3.5 rounded-2xl border border-[#FF8A24]/40 bg-[#FF8A24]/10 p-4 text-xs leading-relaxed text-[#F5F7FF] sm:p-5 sm:text-sm">
+        <MailCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#FFAA45]" />
+        <div className="space-y-1.5">
+          <p className="font-display text-xs font-bold uppercase tracking-wider text-[#FFAA45] sm:text-sm">
+            PDF Email Delivery Notice
+          </p>
+          <p>
+            Your purchased PDF will be delivered to your registered email address{" "}
+            <strong className="break-all rounded bg-void/70 px-1.5 py-0.5 font-mono text-[#20D9FF]">
+              {order.customer.email}
+            </strong>{" "}
+            after payment verification.
+          </p>
+          <p className="text-[#ffe4c4]">
+            Please check your <strong>Inbox</strong>. If you cannot find our email,
+            check your <strong>Spam / Junk folder</strong> too. If you find it there,
+            mark it as <strong>Not Spam</strong>.
+          </p>
+          {paymentStatus !== "Verified" && (
+            <p className="font-mono text-[11px] text-amber-200">
+              Current status: {paymentStatus} — your PDF has not been delivered yet.
+            </p>
+          )}
+        </div>
+      </div>
+
       {/* Honest Limitation & Manual Verification Notice */}
       <div className="flex items-start gap-3 rounded-2xl border border-cyan-neon/25 bg-cyan-neon/5 p-4 text-xs leading-relaxed text-steel-200 sm:p-5 sm:text-sm">
         <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-cyan-neon" />

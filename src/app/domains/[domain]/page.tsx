@@ -126,7 +126,7 @@ export default async function DomainDetailPage({
                       <PackageCheck className="h-3.5 w-3.5 text-violet-neon" /> Package
                     </span>
                     <span className="font-mono text-xs text-steel-300">
-                      {pkg?.isAvailable ? "Ready (₹150)" : "Coming Soon"}
+                      {pkg?.isAvailable ? "Ready (₹149)" : "Coming Soon"}
                     </span>
                   </div>
                 </div>

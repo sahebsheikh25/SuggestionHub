@@ -3,10 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CheckCircle2, FileText, ShieldCheck } from "lucide-react";
 import { INDIVIDUAL_PRODUCTS, getIndividualProductBySlug } from "@/data/products";
+import { getMicroSuggestionBySubjectId } from "@/data/micro-suggestion";
 import { getPackageForDomainSemester } from "@/data/packages";
 import { getSampleBySubjectId } from "@/data/samples";
 import { AvailabilityBadge } from "@/components/ui/AvailabilityBadge";
 import { ExamHighlightBadge } from "@/components/ui/ExamHighlightBadge";
+import { MicroSuggestionSection } from "@/components/products/MicroSuggestionSection";
 import { ProductPurchasePanel } from "@/components/products/ProductPurchasePanel";
 import { SampleCopyPreview } from "@/components/products/SampleCopyPreview";
 import { SelectionContextTracker } from "@/components/providers/SelectionContextTracker";
@@ -41,6 +43,7 @@ export default async function ProductDetailPage({
   if (!product) notFound();
 
   const relatedPackage = getPackageForDomainSemester(product.domainId, product.semester);
+  const microSuggestion = getMicroSuggestionBySubjectId(product.subjectId);
   const sample = getSampleBySubjectId(product.subjectId);
 
   return (
@@ -151,6 +154,10 @@ export default async function ProductDetailPage({
           </div>
         </aside>
       </div>
+
+      {microSuggestion && (
+        <MicroSuggestionSection product={microSuggestion} completeProduct={product} />
+      )}
 
       {sample && <SampleCopyPreview product={product} sample={sample} />}
     </div>
