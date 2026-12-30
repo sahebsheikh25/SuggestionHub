@@ -11,6 +11,7 @@ import { DomainCards } from "@/components/domains/DomainCards";
 import { SemesterExplorer } from "@/components/semesters/SemesterExplorer";
 import { ProductCard } from "@/components/products/ProductCard";
 import { ScrollShowcase } from "@/components/home/ScrollShowcase";
+import { SnSecurityPromoSection } from "@/components/home/SnSecurityPromoSection";
 import { StudentReviewsSection } from "@/components/reviews/StudentReviewsSection";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 
@@ -120,6 +121,9 @@ export default function HomePage() {
 
       {/* Why Choose SuggestionHub + How It Works */}
       <ScrollShowcase />
+
+      {/* SN Security Community Promotion (Telegram + YouTube) */}
+      <SnSecurityPromoSection />
 
       {/* Student Reviews Section (live approved reviews via Google Apps Script) */}
       <StudentReviewsSection />

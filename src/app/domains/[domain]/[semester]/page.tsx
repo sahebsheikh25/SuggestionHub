@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Info } from "lucide-react";
-import { SEMESTERS } from "@/config/site";
+import { PRICING, SEMESTERS } from "@/config/site";
 import { DOMAINS, getDomainById } from "@/data/domains";
 import { INDIVIDUAL_PRODUCTS } from "@/data/products";
 import { getPackageForDomainSemester } from "@/data/packages";
@@ -36,7 +36,7 @@ export async function generateMetadata({
   }
   return {
     title: `${domain.code} — Semester ${semester} Suggestions`,
-    description: `Browse MAKAUT B.Tech ${domain.code} ${getSemesterOrdinal(semester)} semester individual suggestions (₹29) and complete semester package (₹150).`,
+    description: `Browse MAKAUT B.Tech ${domain.code} ${getSemesterOrdinal(semester)} semester individual suggestions (₹${PRICING.INDIVIDUAL_SUBJECT_PRICE}) and complete semester package (₹${PRICING.COMPLETE_PACKAGE_PRICE}).`,
   };
 }
 

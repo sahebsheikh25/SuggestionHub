@@ -1,3 +1,4 @@
+import type { DepartmentLabel, SemesterNumber } from "@/types/academic";
 import { getAuthoritativePrice } from "./pricing";
 import type {
   CartConflictNotice,
@@ -301,4 +302,91 @@ export function summarizeCartForOrder(items: CartLineItem[]) {
     selectedSubjectsSummary: subjectNames.join(", "),
     paperCodesSummary: paperCodes.join(", "),
   };
+}
+
+export interface CartScope {
+  departments: DepartmentLabel[];
+  semesters: SemesterNumber[];
+  hasSingleDepartment: boolean;
+  hasSingleSemester: boolean;
+  singleDepartment: DepartmentLabel | null;
+  singleSemester: SemesterNumber | null;
+  isMixed: boolean;
+}
+
+/**
+ * Inspect department and semester consistency across all cart line items.
+ * Google Forms / Sheets stores a single Department and single Semester per order row,
+ * so mixed-branch or mixed-semester carts must be separated before checkout.
+ */
+export function getCartScope(items: CartLineItem[]): CartScope {
+  const departments = Array.from(
+    new Set(items.map((item) => item.product.department))
+  ) as DepartmentLabel[];
+  const semesters = Array.from(
+    new Set(items.map((item) => item.product.semester))
+  ).sort((a, b) => a - b) as SemesterNumber[];
+
+  const hasSingleDepartment = departments.length === 1;
+  const hasSingleSemester = semesters.length === 1;
+
+  return {
+    departments,
+    semesters,
+    hasSingleDepartment,
+    hasSingleSemester,
+    singleDepartment: hasSingleDepartment ? departments[0] : null,
+    singleSemester: hasSingleSemester ? semesters[0] : null,
+    isMixed: departments.length > 1 || semesters.length > 1,
+  };
+}
+
+/**
+ * Ensure the submitted checkout Department & Semester match the ordered cart items
+ * authoritatively so a student cannot accidentally route e.g. Regular CSE HSMC701
+ * to CSE-CS HSMC701 (or submit ambiguous multi-branch paper codes in one row).
+ */
+export function validateOrderScopeMatch(
+  items: CartLineItem[],
+  formDepartment: DepartmentLabel | "",
+  formSemester: SemesterNumber | ""
+): { ok: true; department: DepartmentLabel; semester: SemesterNumber } | { ok: false; message: string } {
+  if (items.length === 0) {
+    return {
+      ok: false,
+      message: "Your cart is empty. Add suggestions before checking out.",
+    };
+  }
+
+  const scope = getCartScope(items);
+  if (scope.departments.length > 1) {
+    return {
+      ok: false,
+      message: `Your cart mixes subjects from multiple departments (${scope.departments.join(", ")}). Please submit separate orders per department so the exact branch PDF is delivered.`,
+    };
+  }
+  if (scope.semesters.length > 1) {
+    return {
+      ok: false,
+      message: `Your cart mixes subjects from multiple semesters (Sem ${scope.semesters.join(", Sem ")}). Please submit separate orders per semester so the exact semester PDF is delivered.`,
+    };
+  }
+
+  const expectedDept = scope.singleDepartment!;
+  const expectedSem = scope.singleSemester!;
+
+  if (formDepartment !== expectedDept) {
+    return {
+      ok: false,
+      message: `Selected department (${formDepartment || "none"}) does not match your cart (${expectedDept}). Please keep department matched to your selected subjects.`,
+    };
+  }
+  if (Number(formSemester) !== expectedSem) {
+    return {
+      ok: false,
+      message: `Selected semester (${formSemester || "none"}) does not match your cart (Semester ${expectedSem}). Please keep semester matched to your selected subjects.`,
+    };
+  }
+
+  return { ok: true, department: expectedDept, semester: expectedSem };
 }

@@ -94,6 +94,8 @@ const {
   addProductToCartState,
   parseStoredCart,
   summarizeCartForOrder,
+  getCartScope,
+  validateOrderScopeMatch,
 } = require(path.join(outDir, "lib/cart.js"));
 const { validateCustomerForm } = require(path.join(outDir, "lib/validation.js"));
 const { generateOrderReference } = require(path.join(outDir, "lib/order-reference.js"));
@@ -119,7 +121,7 @@ const {
   buildMonthGrid,
 } = require(path.join(outDir, "lib/calendar-utils.js"));
 const { generateExamsIcs } = require(path.join(outDir, "lib/calendar-ics.js"));
-const { getGoogleFormsConfigStatus } = require(path.join(outDir, "config/google-forms.js"));
+const { GOOGLE_FORMS_CONFIG, getGoogleFormsConfigStatus } = require(path.join(outDir, "config/google-forms.js"));
 const {
   submitOrderToGoogleForms,
   buildGoogleFormsBody,
@@ -1111,6 +1113,162 @@ try {
     assert.equal(hVerifyOk.logs.some((l) => l.includes("CSE Semester 7 -> NOT READY")), true);
     assert.equal(hVerifyOk.logs.some((l) => l.includes("CSE-AI Semester 7 -> NOT READY")), true);
     assert.equal(hVerifyOk.logs.some((l) => l.includes("PECICB701A -> Digital Forensics")), true);
+  });
+
+  await test("Regular CSE Sem 7 end-to-end mapping, scope lock, Micro exclusion, and safe-block in unmodified delivery script", () => {
+    const completeProducts = buildIndividualProducts(INITIAL_SUBJECTS);
+    const packages = buildSemesterPackages(INITIAL_SUBJECTS);
+    const catalog = [...completeProducts, ...packages];
+
+    // Authoritative non-production fixture for Regular CSE Sem 7 (does NOT alter production .gs files)
+    const CSE_SEM7_EXPECTED = [
+      {
+        productId: "ind-cse-sem7-pec-cs701b",
+        paperCode: "PEC-CS701B",
+        subjectName: "Cloud Computing",
+        filename: "Cloud-Computing-PEC-CS701B.pdf",
+        fileId: "10_wl8eQLCTpx7V8c1YytWSRdsDp9FNio",
+      },
+      {
+        productId: "ind-cse-sem7-pec-cs702e",
+        paperCode: "PEC-CS702E",
+        subjectName: "Cyber Security",
+        filename: "Cyber-Security-PEC-CS702E.pdf",
+        fileId: "1ZnbpmyetM861_kGrc_Fv0SFXKi_zUVmD",
+      },
+      {
+        productId: "ind-cse-sem7-oeccs701b",
+        paperCode: "OECCS701B",
+        subjectName: "Multimedia Systems",
+        filename: "Multimedia-Systems-OECCS701B.pdf",
+        fileId: "1VdevlDyH5fJ_wlBQvNrpWTB5bH08wkC4",
+      },
+      {
+        productId: "ind-cse-sem7-hsmc701",
+        paperCode: "HSMC701",
+        subjectName: "Project Management and Entrepreneurship",
+        filename: "Project-Management-and-Entrepreneurship-HSMC701.pdf",
+        fileId: "1TVflrzjPOgx9zy6VKtYNESAgjlMVpupW",
+      },
+    ];
+
+    const deptScopedFixture = new Map(
+      CSE_SEM7_EXPECTED.map((e) => [`CSE|7|${e.paperCode}`, e])
+    );
+    const resolveFixture = (dept, sem, code) =>
+      deptScopedFixture.get(`${dept}|${sem}|${code}`) ?? null;
+
+    // 1. Every individual Regular CSE Sem 7 subject maps cleanly end-to-end
+    for (const spec of CSE_SEM7_EXPECTED) {
+      const added = addProductToCartState([], spec.productId, catalog);
+      assert.equal(added.added, true);
+      const cart = reconcileCart(added.nextItems, catalog);
+      assert.equal(cart.itemCount, 1);
+      assert.equal(cart.total, 29);
+
+      const scope = getCartScope(cart.items);
+      assert.equal(scope.isMixed, false);
+      assert.equal(scope.singleDepartment, "CSE");
+      assert.equal(scope.singleSemester, 7);
+
+      const okScope = validateOrderScopeMatch(cart.items, "CSE", 7);
+      assert.equal(okScope.ok, true);
+
+      // Mismatched department or semester MUST be rejected safely
+      assert.equal(validateOrderScopeMatch(cart.items, "CSE-CS", 7).ok, false);
+      assert.equal(validateOrderScopeMatch(cart.items, "CSE-AI", 7).ok, false);
+      assert.equal(validateOrderScopeMatch(cart.items, "CSE", 6).ok, false);
+
+      const summary = summarizeCartForOrder(cart.items);
+      assert.equal(summary.paperCodesSummary, spec.paperCode);
+
+      const formParams = buildGoogleFormsBody({
+        orderReference: "SUG-20261230-TEST01",
+        fullName: "Test Student",
+        department: okScope.department,
+        semester: String(okScope.semester),
+        academicYear: "2026-2027",
+        mobileNumber: "9876543210",
+        email: "student@example.com",
+        productType: summary.productTypeSummary,
+        selectedSubjects: summary.selectedSubjectsSummary,
+        paperCodes: summary.paperCodesSummary,
+        totalAmount: cart.total,
+        paymentMethod: "Personal UPI",
+        utr: "TESTUTR12345",
+        paymentStatus: "Pending Verification",
+        deliveryStatus: "Pending",
+        submittedAt: "2026-12-30T06:55:00.000Z",
+      });
+
+      assert.equal(formParams.get(GOOGLE_FORMS_CONFIG.entries.department), "CSE");
+      assert.equal(formParams.get(GOOGLE_FORMS_CONFIG.entries.semester), "7");
+      assert.equal(formParams.get(GOOGLE_FORMS_CONFIG.entries.paperCodes), spec.paperCode);
+      assert.equal(formParams.get(GOOGLE_FORMS_CONFIG.entries.totalAmount), "29");
+      assert.equal(formParams.get(GOOGLE_FORMS_CONFIG.entries.paymentStatus), "Pending Verification");
+      assert.equal(formParams.get(GOOGLE_FORMS_CONFIG.entries.deliveryStatus), "Pending");
+
+      const resolved = resolveFixture(
+        formParams.get(GOOGLE_FORMS_CONFIG.entries.department),
+        formParams.get(GOOGLE_FORMS_CONFIG.entries.semester),
+        formParams.get(GOOGLE_FORMS_CONFIG.entries.paperCodes)
+      );
+      assert.ok(resolved);
+      assert.equal(resolved.filename, spec.filename);
+      assert.equal(resolved.fileId, spec.fileId);
+    }
+
+    // 2. Complete Regular CSE Sem 7 package (₹149) includes all 4 exact codes in order
+    const pkgAdded = addProductToCartState([], "pkg-cse-sem7", catalog);
+    const pkgCart = reconcileCart(pkgAdded.nextItems, catalog);
+    assert.equal(pkgCart.total, 149);
+    const pkgSummary = summarizeCartForOrder(pkgCart.items);
+    assert.equal(pkgSummary.paperCodesSummary, "PEC-CS701B, PEC-CS702E, OECCS701B, HSMC701");
+    assert.equal(validateOrderScopeMatch(pkgCart.items, "CSE", 7).ok, true);
+    assert.equal(validateOrderScopeMatch(pkgCart.items, "CSE-CS", 7).ok, false);
+
+    // 3. Mixed-branch cart (CSE HSMC701 + CSE-CS HSMC701) is blocked before checkout submission
+    const mixedAdd1 = addProductToCartState([], "ind-cse-sem7-hsmc701", catalog);
+    const mixedAdd2 = addProductToCartState(mixedAdd1.nextItems, "ind-cse-cs-sem7-hsmc701", catalog);
+    const mixedCart = reconcileCart(mixedAdd2.nextItems, catalog);
+    assert.equal(getCartScope(mixedCart.items).isMixed, true);
+    const mixedCheck = validateOrderScopeMatch(mixedCart.items, "CSE", 7);
+    assert.equal(mixedCheck.ok, false);
+    assert.match(mixedCheck.message, /multiple departments/i);
+
+    // 4. Unknown codes, other branches, other semesters, and Micro IDs never resolve to Regular CSE PDFs
+    assert.equal(resolveFixture("CSE", "7", "UNKNOWN999"), null);
+    assert.equal(resolveFixture("CSE", "6", "PEC-CS701B"), null);
+    assert.equal(resolveFixture("CSE-CS", "7", "HSMC701"), null);
+    assert.equal(resolveFixture("CSE-AI", "7", "HSMC701"), null);
+    assert.equal(resolveFixture("CSE-CS", "7", "PEC-CS701B"), null);
+    assert.equal(resolveFixture("CSE-AI", "7", "PEC-CS701B"), null);
+    assert.notEqual(
+      resolveFixture("CSE", "7", "HSMC701").fileId,
+      "1eDQ9_gBiVSPdcNch1RVWFzbduR9zz7bh" // CSE-CS HSMC701 ID must NEVER match Regular CSE
+    );
+
+    const microAdd = addProductToCartState([], "micro-cse-sem7-pec-cs701b", catalog);
+    assert.equal(microAdd.added, false);
+    assert.equal(reconcileCart([{ productId: "micro-cse-sem7-hsmc701", addedAt: "2026-12-30T00:00:00.000Z" }], catalog).itemCount, 0);
+
+    // 5. Verify unmodified production automated-pdf-delivery.gs fails safely for all 4 Regular CSE subjects
+    const helperCode = fs.readFileSync(
+      path.join(rootDir, "google-apps-script/order-status-endpoint.gs"),
+      "utf8"
+    );
+    const deliveryCode = fs.readFileSync(
+      path.join(rootDir, "google-apps-script/automated-pdf-delivery.gs"),
+      "utf8"
+    );
+    const ctx = vm.createContext({ console, Logger: { log: () => {} } });
+    vm.runInContext(helperCode, ctx);
+    vm.runInContext(deliveryCode, ctx);
+    for (const spec of CSE_SEM7_EXPECTED) {
+      const res = ctx.resolveOrderPdfMappings_("CSE", "7", spec.paperCode);
+      assert.equal(res.ok, false, `Unmodified delivery script must not silently misroute ${spec.paperCode}`);
+      assert.equal(res.items.length, 0);
+    }
   });
 
   console.log(`\nALL ${passed} CORE TESTS PASSED.`);

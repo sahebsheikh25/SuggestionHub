@@ -14,7 +14,7 @@ import {
 import { ACADEMIC_YEARS, DEPARTMENTS, SEMESTERS } from "@/config/site";
 import { getGoogleFormsConfigStatus } from "@/config/google-forms";
 import { useCart } from "@/hooks/useCart";
-import { summarizeCartForOrder } from "@/lib/cart";
+import { getCartScope, summarizeCartForOrder, validateOrderScopeMatch } from "@/lib/cart";
 import { formatINR } from "@/lib/pricing";
 import { normalizeMobile, normalizeUtr, validateCustomerForm } from "@/lib/validation";
 import { generateOrderReference } from "@/lib/order-reference";
@@ -50,19 +50,32 @@ export function CheckoutClient() {
   const [submitting, setSubmitting] = useState(false);
   const [qrAvailable, setQrAvailable] = useState(false);
 
-  // Prefill department & semester from cart or browsing selection context
+  const cartScope = useMemo(() => getCartScope(cart.items), [cart.items]);
+
+  // Authoritatively sync department & semester from cart items (preventing branch/semester mismatch)
   useEffect(() => {
     if (!hydrated) return;
-    const primaryItem = cart.items[0]?.product;
-    const dept = primaryItem?.department ?? selectionHint.department ?? "";
-    const sem = primaryItem?.semester ?? selectionHint.semester ?? "";
+    const dept = cartScope.singleDepartment ?? selectionHint.department ?? "";
+    const sem = cartScope.singleSemester ?? selectionHint.semester ?? "";
 
     setFormData((prev) => ({
       ...prev,
-      department: prev.department || (dept as DepartmentLabel | ""),
-      semester: prev.semester || (sem as SemesterNumber | ""),
+      department: cartScope.hasSingleDepartment
+        ? (cartScope.singleDepartment as DepartmentLabel)
+        : prev.department || (dept as DepartmentLabel | ""),
+      semester: cartScope.hasSingleSemester
+        ? (cartScope.singleSemester as SemesterNumber)
+        : prev.semester || (sem as SemesterNumber | ""),
     }));
-  }, [hydrated, cart.items, selectionHint.department, selectionHint.semester]);
+  }, [
+    hydrated,
+    cartScope.hasSingleDepartment,
+    cartScope.singleDepartment,
+    cartScope.hasSingleSemester,
+    cartScope.singleSemester,
+    selectionHint.department,
+    selectionHint.semester,
+  ]);
 
   const orderSummary = useMemo(
     () => summarizeCartForOrder(cart.items),
@@ -97,6 +110,16 @@ export function CheckoutClient() {
       return;
     }
 
+    const scopeCheck = validateOrderScopeMatch(
+      cart.items,
+      formData.department,
+      formData.semester
+    );
+    if (!scopeCheck.ok) {
+      setSubmitError(scopeCheck.message);
+      return;
+    }
+
     if (!qrAvailable) {
       setSubmitError(
         "Order submission is disabled because the owner's UPI QR image is missing or failed to load. Please contact the store owner before making any payment."
@@ -123,11 +146,11 @@ export function CheckoutClient() {
       const payload = {
         orderReference,
         fullName: formData.fullName.trim(),
-        semester: String(formData.semester),
+        semester: String(scopeCheck.semester),
         academicYear: formData.academicYear.trim(),
         mobileNumber: normalizedMobile,
         email: formData.email.trim(),
-        department: formData.department as DepartmentLabel,
+        department: scopeCheck.department,
         productType: orderSummary.productTypeSummary,
         selectedSubjects: orderSummary.selectedSubjectsSummary,
         paperCodes: orderSummary.paperCodesSummary,
@@ -168,7 +191,7 @@ export function CheckoutClient() {
         orderReference,
         customer: {
           fullName: payload.fullName,
-          semester: formData.semester,
+          semester: scopeCheck.semester,
           academicYear: payload.academicYear,
           mobileNumber: normalizedMobile,
           email: payload.email,
@@ -292,11 +315,12 @@ export function CheckoutClient() {
                   <select
                     id="checkout-department"
                     value={formData.department}
+                    disabled={cartScope.hasSingleDepartment}
                     onChange={(e) =>
                       updateField("department", e.target.value as DepartmentLabel | "")
                     }
                     aria-invalid={Boolean(errors.department)}
-                    className="cyber-input"
+                    className="cyber-input disabled:cursor-not-allowed disabled:opacity-80"
                   >
                     <option value="">Select Department</option>
                     {DEPARTMENTS.map((dept) => (
@@ -305,6 +329,11 @@ export function CheckoutClient() {
                       </option>
                     ))}
                   </select>
+                  {cartScope.hasSingleDepartment && (
+                    <p className="mt-1 text-[11px] text-cyan-neon/80">
+                      Locked to your selected {cartScope.singleDepartment} subject(s).
+                    </p>
+                  )}
                   {errors.department && (
                     <p className="mt-1 text-xs text-rose-400">{errors.department}</p>
                   )}
@@ -321,6 +350,7 @@ export function CheckoutClient() {
                   <select
                     id="checkout-semester"
                     value={formData.semester}
+                    disabled={cartScope.hasSingleSemester}
                     onChange={(e) =>
                       updateField(
                         "semester",
@@ -328,7 +358,7 @@ export function CheckoutClient() {
                       )
                     }
                     aria-invalid={Boolean(errors.semester)}
-                    className="cyber-input"
+                    className="cyber-input disabled:cursor-not-allowed disabled:opacity-80"
                   >
                     <option value="">Select Semester</option>
                     {SEMESTERS.map((sem) => (
@@ -337,6 +367,11 @@ export function CheckoutClient() {
                       </option>
                     ))}
                   </select>
+                  {cartScope.hasSingleSemester && (
+                    <p className="mt-1 text-[11px] text-cyan-neon/80">
+                      Locked to Semester {cartScope.singleSemester}.
+                    </p>
+                  )}
                   {errors.semester && (
                     <p className="mt-1 text-xs text-rose-400">{errors.semester}</p>
                   )}
@@ -505,6 +540,22 @@ export function CheckoutClient() {
                 </div>
               </div>
 
+              {cartScope.isMixed && (
+                <div
+                  role="alert"
+                  className="mt-5 flex items-start gap-2.5 rounded-xl border border-amber-400/40 bg-amber-500/10 p-3.5 text-xs leading-relaxed text-amber-100"
+                >
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+                  <span>
+                    Your cart contains subjects from multiple departments or semesters (
+                    {cartScope.departments.join(", ")} • Sem{" "}
+                    {cartScope.semesters.join(", Sem ")}). Remove extra items and submit
+                    separate orders per department and semester so the exact PDF is
+                    delivered.
+                  </span>
+                </div>
+              )}
+
               {submitError && (
                 <div
                   role="alert"
@@ -517,7 +568,7 @@ export function CheckoutClient() {
 
               <button
                 type="submit"
-                disabled={submitting || !qrAvailable}
+                disabled={submitting || !qrAvailable || cartScope.isMixed}
                 className="cyber-btn-primary mt-6 w-full py-3.5"
               >
                 {submitting ? (
