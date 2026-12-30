@@ -69,18 +69,21 @@ export function SemesterExplorer() {
 
         {semesters.map((sem) => {
           const active = sem.totalSubjects > 0;
+          const allReady = sem.status === "available";
           return (
             <Link
               key={sem.semester}
               href={`/semesters/${sem.semester}`}
-              aria-label={`Jump to ${sem.label}`}
+              aria-label={`Browse ${sem.label} subjects`}
               className="group relative z-10 flex flex-col items-center gap-1.5"
             >
               <span
                 className={`relative flex h-11 w-11 items-center justify-center rounded-full border-2 font-mono text-xs font-bold transition-all duration-300 group-hover:scale-110 ${
-                  active
-                    ? "border-[#FF8A24] bg-[#090D18] text-[#FFAA45] shadow-[0_0_22px_rgba(255,138,36,0.55)]"
-                    : "border-white/25 bg-[#090D18] text-[#B8C3D9] group-hover:border-[#20D9FF] group-hover:text-[#20D9FF]"
+                  allReady
+                    ? "border-emerald-400 bg-[#090D18] text-emerald-300 shadow-[0_0_22px_rgba(52,211,153,0.45)]"
+                    : active
+                      ? "border-[#FF8A24] bg-[#090D18] text-[#FFAA45] shadow-[0_0_22px_rgba(255,138,36,0.45)]"
+                      : "border-[#20D9FF]/50 bg-[#090D18] text-[#20D9FF] group-hover:border-[#20D9FF]"
                 }`}
               >
                 {/* Orbital ring indicator */}
@@ -96,10 +99,10 @@ export function SemesterExplorer() {
               </span>
               <span
                 className={`font-mono text-[10px] font-bold uppercase tracking-wider ${
-                  active ? "text-[#FFAA45]" : "text-[#B8C3D9]"
+                  allReady ? "text-emerald-300" : active ? "text-[#FFAA45]" : "text-[#20D9FF]"
                 }`}
               >
-                {active ? "Order Open" : "Soon"}
+                {allReady ? "Ready" : active ? "Browse" : "Open"}
               </span>
             </Link>
           );
@@ -171,8 +174,8 @@ export function SemesterExplorer() {
                             isFullyAvailable
                               ? "PDFs Ready"
                               : hasSubjects
-                                ? "Order Open"
-                                : "Coming Soon"
+                                ? `${sem.totalSubjects} Subjects`
+                                : "Open"
                           }
                         />
                       </div>
@@ -192,8 +195,8 @@ export function SemesterExplorer() {
                           </span>
                         </div>
                         <div className="flex items-center justify-between">
-                          <span>Published PDFs</span>
-                          <span className="font-mono font-bold text-[#20D9FF]">
+                          <span>Available PDFs</span>
+                          <span className="font-mono font-bold text-[#22C55E]">
                             {sem.publishedSubjects}
                           </span>
                         </div>
@@ -221,9 +224,11 @@ export function SemesterExplorer() {
                           />
                         </div>
                         <p className="mt-1.5 font-mono text-[11px] uppercase tracking-wider text-[#B8C3D9]">
-                          {hasSubjects
-                            ? `${publishPercent}% PDFs Published`
-                            : "Catalog Pending"}
+                          {sem.publishedSubjects > 0
+                            ? `${publishPercent}% PDFs Verified`
+                            : hasSubjects
+                              ? "PDF Verification Pending"
+                              : "Syllabus Verification Pending"}
                         </p>
                       </div>
 
@@ -246,7 +251,7 @@ export function SemesterExplorer() {
                         hasSubjects ? "text-[#FFAA45]" : "text-[#20D9FF]"
                       }`}
                     >
-                      <span>{hasSubjects ? "View Subjects" : "Check Status"}</span>
+                      <span>Browse Subjects</span>
                       <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                     </div>
                   </Link>

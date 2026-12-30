@@ -18,7 +18,7 @@ export default function SemestersPage() {
             eyebrow="Semester Timeline"
             title="All Eight"
             highlight="Semesters"
-            description="Inspect every semester across CSE, CSE-AI, and CSE-CS. Unavailable semesters clearly indicate Coming Soon until verified subjects and PDFs are supplied."
+            description="Browse all eight semesters across CSE, CSE-CS, and CSE-AI with real MAKAUT theory subject counts, verified PDF availability, and eligible semester bundles."
           />
         </div>
         <div className="lg:col-span-4">

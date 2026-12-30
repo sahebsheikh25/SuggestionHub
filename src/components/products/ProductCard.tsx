@@ -25,6 +25,8 @@ import { AvailabilityBadge } from "@/components/ui/AvailabilityBadge";
 import { ExamHighlightBadge } from "@/components/ui/ExamHighlightBadge";
 import { SubjectIllustration } from "@/components/subjects/SubjectIllustration";
 import { SampleCopyPreview } from "@/components/products/SampleCopyPreview";
+import { GeneratedSubjectPdfPreview } from "@/components/products/GeneratedSubjectPdfPreview";
+import { getGeneratedSubjectPreviewUrl } from "@/data/generated-subject-previews";
 import { PdfPreviewModal } from "@/components/products/PdfPreviewModal";
 import { TiltCard } from "@/components/ui/TiltCard";
 import { getMicroSuggestionBySubjectId } from "@/data/micro-suggestion";
@@ -109,6 +111,7 @@ export function ProductCard({ product }: { product: IndividualProduct }) {
   const theme = getSubjectTheme(product.paperCode, product.paperName);
   const sample = getSampleBySubjectId(product.subjectId);
   const microSuggestion = getMicroSuggestionBySubjectId(product.subjectId);
+  const generatedPreviewUrl = getGeneratedSubjectPreviewUrl(product.slug);
 
   const inCartComplete = hydrated && isInCart(product.id);
   const coveredByPackage = hydrated && isSubjectCoveredByPackage(product.subjectId);
@@ -187,9 +190,32 @@ export function ProductCard({ product }: { product: IndividualProduct }) {
               </div>
               <AvailabilityBadge
                 available={product.isAvailable}
-                label={product.isAvailable ? "PDF Ready" : "PDF Pending"}
+                label={
+                  product.pdfStatus === "DISABLED"
+                    ? "Disabled"
+                    : product.isAvailable
+                      ? "PDF Available"
+                      : product.isOrderable
+                        ? "Order Open"
+                        : "Coming Soon"
+                }
               />
             </div>
+
+            {(product.courseCategory || product.curriculumSession) && (
+              <div className="mt-2 flex flex-wrap items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-steel-300">
+                {product.courseCategory && (
+                  <span className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5">
+                    {product.courseCategory}
+                  </span>
+                )}
+                {product.curriculumSession && (
+                  <span className="truncate text-steel-400">
+                    {product.curriculumSession}
+                  </span>
+                )}
+              </div>
+            )}
 
             <div className="mt-2.5 flex items-center justify-between gap-2">
               <ExamHighlightBadge label="EXAM-FOCUSED PREPARATION" />
@@ -207,18 +233,18 @@ export function ProductCard({ product }: { product: IndividualProduct }) {
               </h3>
             </Link>
 
-            {/* Included Offer Breakdown */}
+            {/* Included Offer Breakdown — exact Semester 7 card structure */}
             <div className="mt-3 rounded-xl border border-[#20D9FF]/30 bg-[#071428]/80 p-3 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#20D9FF]">
                   <Gift className="h-3.5 w-3.5" /> FREE Micro Included
                 </span>
-                <span className="rounded-full border border-emerald-400/45 bg-emerald-500/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-emerald-300">
+                <span className="rounded-full border border-[#16A34A]/65 bg-[#16A34A]/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-[#22C55E]">
                   2 PDFs in 1
                 </span>
               </div>
               <p className="mt-1.5 leading-snug text-[#E2E8F0]">
-                Complete Suggestion with Answers (approx. 30 pages) +{" "}
+                Complete Suggestion with Answers +{" "}
                 <strong className="text-[#20D9FF]">FREE Micro Notes (4–5 pages)</strong>
               </p>
             </div>
@@ -251,9 +277,10 @@ export function ProductCard({ product }: { product: IndividualProduct }) {
               <button
                 type="button"
                 disabled
+                aria-disabled="true"
                 className="flex min-h-[42px] w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/80 px-3 font-display text-xs uppercase text-slate-400"
               >
-                <Lock className="h-3.5 w-3.5" /> Unavailable
+                <Lock className="h-3.5 w-3.5" /> Disabled
               </button>
             ) : coveredByPackage ? (
               <Link
@@ -307,9 +334,9 @@ export function ProductCard({ product }: { product: IndividualProduct }) {
               </div>
             )}
 
-            {/* Separate Preview Buttons for Both Included PDFs */}
+            {/* Separate Preview Buttons — exact Semester 7 layout on every subject card */}
             <div className="grid grid-cols-1 gap-1.5 min-[380px]:grid-cols-2">
-              {microSuggestion && (
+              {microSuggestion ? (
                 <button
                   type="button"
                   onClick={() => setMicroModalOpen(true)}
@@ -317,10 +344,23 @@ export function ProductCard({ product }: { product: IndividualProduct }) {
                 >
                   <Layers className="h-3.5 w-3.5" /> Preview Micro
                 </button>
+              ) : (
+                <Link
+                  href={`/products/${product.slug}`}
+                  className="inline-flex min-h-[36px] touch-manipulation items-center justify-center gap-1.5 rounded-lg border border-[#20D9FF]/45 bg-[#20D9FF]/10 px-2.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#7dd3fc] transition-colors hover:border-[#20D9FF] hover:text-white"
+                >
+                  <Layers className="h-3.5 w-3.5" /> Subject Info
+                </Link>
               )}
-              {sample && (
+              {sample ? (
                 <SampleCopyPreview product={product} sample={sample} mode="button" />
-              )}
+              ) : generatedPreviewUrl ? (
+                <GeneratedSubjectPdfPreview
+                  product={product}
+                  pdfUrl={generatedPreviewUrl}
+                  mode="button"
+                />
+              ) : null}
             </div>
 
             {actionError && (

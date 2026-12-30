@@ -491,9 +491,9 @@ export function CheckoutClient() {
                         {item.product.type !== "package" ? (
                           <p className="mt-1 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-steel-300">
                             <span>{item.product.paperCode} •</span>
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/45 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-emerald-200">
-                              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
-                              {item.product.isAvailable ? "PDF Ready" : "PDF Pending"}
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#16A34A]/75 bg-[#16A34A]/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#22C55E]">
+                              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#16A34A] shadow-[0_0_8px_#16A34A]" />
+                              {item.product.isAvailable ? "PDF Available" : "Order Open • PDF Pending"}
                             </span>
                           </p>
                         ) : (

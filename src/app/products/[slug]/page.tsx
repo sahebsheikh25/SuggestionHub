@@ -6,11 +6,13 @@ import { INDIVIDUAL_PRODUCTS, getIndividualProductBySlug } from "@/data/products
 import { getMicroSuggestionBySubjectId } from "@/data/micro-suggestion";
 import { getPackageForDomainSemester } from "@/data/packages";
 import { getSampleBySubjectId } from "@/data/samples";
+import { getGeneratedSubjectPreviewUrl } from "@/data/generated-subject-previews";
 import { AvailabilityBadge } from "@/components/ui/AvailabilityBadge";
 import { ExamHighlightBadge } from "@/components/ui/ExamHighlightBadge";
 import { MicroSuggestionSection } from "@/components/products/MicroSuggestionSection";
 import { ProductPurchasePanel } from "@/components/products/ProductPurchasePanel";
 import { SampleCopyPreview } from "@/components/products/SampleCopyPreview";
+import { GeneratedSubjectPdfPreview } from "@/components/products/GeneratedSubjectPdfPreview";
 import { SelectionContextTracker } from "@/components/providers/SelectionContextTracker";
 import { SubjectIllustration } from "@/components/subjects/SubjectIllustration";
 import { formatINR } from "@/lib/pricing";
@@ -42,9 +44,15 @@ export default async function ProductDetailPage({
   const product = getIndividualProductBySlug(slug);
   if (!product) notFound();
 
-  const relatedPackage = getPackageForDomainSemester(product.domainId, product.semester);
+  const candidatePackage = getPackageForDomainSemester(product.domainId, product.semester);
+  const relatedPackage = candidatePackage?.includedSubjects.some(
+    (s) => s.subjectId === product.subjectId
+  )
+    ? candidatePackage
+    : undefined;
   const microSuggestion = getMicroSuggestionBySubjectId(product.subjectId);
   const sample = getSampleBySubjectId(product.subjectId);
+  const generatedPreviewUrl = getGeneratedSubjectPreviewUrl(product.slug);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
@@ -159,7 +167,15 @@ export default async function ProductDetailPage({
         <MicroSuggestionSection product={microSuggestion} completeProduct={product} />
       )}
 
-      {sample && <SampleCopyPreview product={product} sample={sample} />}
+      {sample ? (
+        <SampleCopyPreview product={product} sample={sample} />
+      ) : generatedPreviewUrl ? (
+        <GeneratedSubjectPdfPreview
+          product={product}
+          pdfUrl={generatedPreviewUrl}
+          mode="section"
+        />
+      ) : null}
     </div>
   );
 }

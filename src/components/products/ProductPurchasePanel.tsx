@@ -76,9 +76,9 @@ export function ProductPurchasePanel({ product }: { product: IndividualProduct }
         <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-400/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-100">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
           <span>
-            This subject&apos;s suggestion PDF is currently pending publication. You can
-            submit an order request through checkout; delivery happens manually after
-            verification and PDF release.
+            {product.pdfStatus === "DISABLED"
+              ? "This subject PDF is currently disabled pending verification."
+              : "This subject's final PDF is pending owner verification. Submitting through checkout places a manual verification order using the same Semester 7 workflow."}
           </span>
         </div>
       )}
@@ -91,7 +91,7 @@ export function ProductPurchasePanel({ product }: { product: IndividualProduct }
             aria-disabled="true"
             className="flex min-h-[48px] w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900/85 px-6 py-3 font-display text-xs uppercase tracking-wider text-slate-400"
           >
-            <Lock className="h-4 w-4" /> Coming Soon
+            <Lock className="h-4 w-4" /> Disabled
           </button>
         ) : coveredByPkg ? (
           <Link

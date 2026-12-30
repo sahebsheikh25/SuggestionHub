@@ -26,6 +26,7 @@ function compileProjectModules() {
     "src/data/samples/cse-cs.ts",
     "src/data/samples/cse-ai.ts",
     "src/data/samples/index.ts",
+    "src/data/generated-subject-previews.ts",
     "src/data/products.ts",
     "src/data/micro-suggestion.ts",
     "src/data/packages.ts",
@@ -86,6 +87,10 @@ compileProjectModules();
 
 const { INITIAL_SUBJECTS } = require(path.join(outDir, "data/subjects.js"));
 const { SUBJECT_SAMPLES, getSampleBySubjectId } = require(path.join(outDir, "data/samples/index.js"));
+const {
+  GENERATED_SUBJECT_PREVIEWS,
+  getGeneratedSubjectPreviewUrl,
+} = require(path.join(outDir, "data/generated-subject-previews.js"));
 const { buildIndividualProducts } = require(path.join(outDir, "data/products.js"));
 const { buildMicroSuggestionProducts } = require(path.join(outDir, "data/micro-suggestion.js"));
 const { buildSemesterPackages } = require(path.join(outDir, "data/packages.js"));
@@ -143,9 +148,9 @@ async function test(name, fn) {
 try {
   // 1. Catalog rules
   await test("Initial catalog preserves exact subject counts, sequence, and domain separation", () => {
-    const cse7 = INITIAL_SUBJECTS.filter((s) => s.domainId === "cse" && s.semester === 7);
-    const cs7 = INITIAL_SUBJECTS.filter((s) => s.domainId === "cse-cs" && s.semester === 7);
-    const ai7 = INITIAL_SUBJECTS.filter((s) => s.domainId === "cse-ai" && s.semester === 7);
+    const cse7 = INITIAL_SUBJECTS.filter((s) => s.domainId === "cse" && s.semester === 7 && !s.excludeFromBundle);
+    const cs7 = INITIAL_SUBJECTS.filter((s) => s.domainId === "cse-cs" && s.semester === 7 && !s.excludeFromBundle);
+    const ai7 = INITIAL_SUBJECTS.filter((s) => s.domainId === "cse-ai" && s.semester === 7 && !s.excludeFromBundle);
 
     assert.equal(cse7.length, 4);
     assert.deepEqual(
@@ -177,20 +182,28 @@ try {
     assert.equal(cse7.filter((s) => s.paperCode === "HSMC701").length, 1);
     assert.equal(cs7.filter((s) => s.paperCode === "HSMC701").length, 1);
     assert.equal(ai7.filter((s) => s.paperCode === "HSMC701").length, 1);
+    // All subjects have unique IDs and remain honestly unpublished until live Drive verification
+    assert.equal(new Set(INITIAL_SUBJECTS.map((s) => s.id)).size, INITIAL_SUBJECTS.length);
     assert.equal(INITIAL_SUBJECTS.every((s) => s.isPublished === false), true);
   });
 
-  await test("Unpublished PDFs stay honestly marked unpublished while remaining orderable", () => {
+  await test("Unpublished PDFs stay honestly marked unpublished while all non-disabled subjects use the exact Sem 7 checkout flow", () => {
     const products = buildIndividualProducts(INITIAL_SUBJECTS);
     const packages = buildSemesterPackages(INITIAL_SUBJECTS);
-    // Honest PDF status: never falsely claim PDFs are ready
+    // Honest PDF status: never falsely claim unverified PDFs are PDF Available
     assert.equal(products.every((p) => p.isAvailable === false), true);
     assert.equal(packages.every((p) => p.isAvailable === false), true);
-    assert.equal(products.every((p) => p.availabilityLabel === "PDF Pending • Order Request"), true);
-    assert.equal(packages.every((p) => p.availabilityLabel === "PDF Pending • Order Request"), true);
-    // Purchase flow: Buy Now & Add to Cart work for listed items
-    assert.equal(products.every((p) => p.isOrderable === true), true);
-    assert.equal(packages.every((p) => p.isOrderable === true), true);
+    assert.equal(products.every((p) => p.isOrderable === true && p.availabilityLabel === "Order Open"), true);
+    assert.equal(packages.length, 17); // 8 CSE + 8 CSE-CS + 1 CSE-AI
+    assert.equal(packages.every((p) => p.isOrderable === true && p.availabilityLabel === "Order Open"), true);
+
+    // Disabled PDF status strictly blocks purchasing even if isPublished is true
+    const disabledTest = buildIndividualProducts([
+      { ...INITIAL_SUBJECTS[0], isPublished: true, pdfStatus: "DISABLED" },
+    ])[0];
+    assert.equal(disabledTest.isAvailable, false);
+    assert.equal(disabledTest.isOrderable, false);
+    assert.equal(disabledTest.availabilityLabel, "DISABLED");
   });
 
   await test("Package savings math is exact and never invents fake discounts", () => {
@@ -654,12 +667,13 @@ try {
     assert.match(ics, /END:VCALENDAR/);
   });
 
-  await test("Every configured subject (12/12) has exactly one unique, matching sample copy", () => {
-    assert.equal(INITIAL_SUBJECTS.length, 12);
-    assert.equal(SUBJECT_SAMPLES.length, INITIAL_SUBJECTS.length);
+  await test("Every owner-verified Sem 7 subject (12/12) has exactly one unique, matching sample copy", () => {
+    const sem7Core = INITIAL_SUBJECTS.filter((s) => s.semester === 7 && !s.excludeFromBundle);
+    assert.equal(sem7Core.length, 12);
+    assert.equal(SUBJECT_SAMPLES.length, sem7Core.length);
 
     const seenIds = new Set();
-    for (const subject of INITIAL_SUBJECTS) {
+    for (const subject of sem7Core) {
       const sample = getSampleBySubjectId(subject.id);
       assert.ok(sample, `Missing sample for ${subject.id}`);
       assert.equal(seenIds.has(sample.subjectId), false, `Duplicate sample for ${sample.subjectId}`);
@@ -1268,6 +1282,116 @@ try {
       const res = ctx.resolveOrderPdfMappings_("CSE", "7", spec.paperCode);
       assert.equal(res.ok, false, `Unmodified delivery script must not silently misroute ${spec.paperCode}`);
       assert.equal(res.items.length, 0);
+    }
+  });
+
+  await test("All 16 CSE & CSE-CS branch-semester routes clone the exact Sem 7 Buy Now -> Checkout -> Google Forms flow", () => {
+    const allProducts = [...buildIndividualProducts(INITIAL_SUBJECTS), ...buildSemesterPackages(INITIAL_SUBJECTS)];
+    const cseBySem = (sem) => INITIAL_SUBJECTS.filter((s) => s.domainId === "cse" && s.semester === sem);
+    const csBySem = (sem) => INITIAL_SUBJECTS.filter((s) => s.domainId === "cse-cs" && s.semester === sem);
+
+    // Exact counts verified from official MAKAUT AllSem23.pdf, CSE-CS 317 (Sem 1-4), and sem567822.pdf
+    assert.deepEqual(
+      [1, 2, 3, 4, 5, 6, 7, 8].map((s) => cseBySem(s).length),
+      [3, 4, 5, 6, 7, 7, 9, 5] // Total = 46 Regular CSE theory subjects
+    );
+    assert.deepEqual(
+      [1, 2, 3, 4, 5, 6, 7, 8].map((s) => csBySem(s).length),
+      [3, 4, 5, 6, 10, 11, 10, 8] // Total = 57 CSE-CS theory subjects
+    );
+    assert.equal(INITIAL_SUBJECTS.length, 46 + 57 + 4); // 107 total (incl. 4 CSE-AI Sem 7)
+
+    // No duplicate (domainId, semester, paperCode) combinations
+    const keys = INITIAL_SUBJECTS.map((s) => `${s.domainId}|${s.semester}|${s.paperCode}`);
+    assert.equal(new Set(keys).size, keys.length);
+
+    // CSE-CS Sem 6 typo fix: Organizational Behaviour is OECICB601B, Economic Policies is OECICB601D
+    assert.equal(csBySem(6).find((s) => s.paperName === "Organizational Behaviour").paperCode, "OECICB601B");
+    assert.equal(csBySem(6).find((s) => s.paperName === "Economic Policies of India").paperCode, "OECICB601D");
+
+    // Buy Now -> Cart -> Scope Lock -> Google Forms payload for EVERY ONE of the 16 branch-semester combos
+    const samplePicks = [
+      ["CSE", 1, "ind-cse-sem1-bs-m101", "BS-M101"],
+      ["CSE", 2, "ind-cse-sem2-es-cs201", "ES-CS201"],
+      ["CSE", 3, "ind-cse-sem3-pcc-cs301", "PCC-CS301"],
+      ["CSE", 4, "ind-cse-sem4-pcc-cs404", "PCC-CS404"],
+      ["CSE", 5, "ind-cse-sem5-pcc-cs502", "PCC-CS502"],
+      ["CSE", 6, "ind-cse-sem6-pcc-cs601", "PCC-CS601"],
+      ["CSE", 7, "ind-cse-sem7-pec-cs701b", "PEC-CS701B"],
+      ["CSE", 8, "ind-cse-sem8-pec-cs801b", "PEC-CS801B"],
+      ["CSE-CS", 1, "ind-cse-cs-sem1-bs-m101", "BS-M101"],
+      ["CSE-CS", 2, "ind-cse-cs-sem2-es-cs201", "ES-CS201"],
+      ["CSE-CS", 3, "ind-cse-cs-sem3-pcc-cs301", "PCC-CS301"],
+      ["CSE-CS", 4, "ind-cse-cs-sem4-pcc-icb401", "PCC-ICB401"],
+      ["CSE-CS", 5, "ind-cse-cs-sem5-pccccs501", "PCCCCS501"],
+      ["CSE-CS", 6, "ind-cse-cs-sem6-pcccs601", "PCCCS601"],
+      ["CSE-CS", 7, "ind-cse-cs-sem7-pecicb701a", "PECICB701A"],
+      ["CSE-CS", 8, "ind-cse-cs-sem8-pecicb801a", "PECICB801A"],
+    ];
+
+    assert.equal(samplePicks.length, 16);
+    for (const [dept, sem, productId, paperCode] of samplePicks) {
+      const added = addProductToCartState([], productId, allProducts);
+      assert.equal(added.added, true, `Buy Now failed for ${productId}`);
+      const cart = reconcileCart(added.nextItems, allProducts);
+      assert.equal(cart.total, 29);
+
+      const scope = validateOrderScopeMatch(cart.items, dept, sem);
+      assert.equal(scope.ok, true);
+      const summary = summarizeCartForOrder(cart.items);
+      assert.equal(summary.paperCodesSummary, paperCode);
+
+      const params = buildGoogleFormsBody({
+        orderReference: "SUG-20261230-CLONE1",
+        fullName: "Test Student",
+        department: scope.department,
+        semester: String(scope.semester),
+        academicYear: "2026-2027",
+        mobileNumber: "9876543210",
+        email: "student@example.com",
+        productType: summary.productTypeSummary,
+        selectedSubjects: summary.selectedSubjectsSummary,
+        paperCodes: summary.paperCodesSummary,
+        totalAmount: cart.total,
+        paymentMethod: "Personal UPI",
+        utr: "TESTUTR12345",
+        paymentStatus: "Pending Verification",
+        deliveryStatus: "Pending",
+        submittedAt: "2026-12-30T16:15:00.000Z",
+      });
+      assert.equal(params.get(GOOGLE_FORMS_CONFIG.entries.department), dept);
+      assert.equal(params.get(GOOGLE_FORMS_CONFIG.entries.semester), String(sem));
+      assert.equal(params.get(GOOGLE_FORMS_CONFIG.entries.paperCodes), paperCode);
+      assert.equal(params.get(GOOGLE_FORMS_CONFIG.entries.totalAmount), "29");
+      assert.equal(params.get(GOOGLE_FORMS_CONFIG.entries.paymentStatus), "Pending Verification");
+      assert.equal(params.get(GOOGLE_FORMS_CONFIG.entries.deliveryStatus), "Pending");
+    }
+
+    // Also verify Disabled status blocks cart insertion completely
+    const disabledCatalog = buildIndividualProducts([
+      { ...INITIAL_SUBJECTS[0], pdfStatus: "DISABLED" },
+    ]);
+    assert.equal(addProductToCartState([], disabledCatalog[0].id, disabledCatalog).added, false);
+  });
+
+  await test("Every CSE & CSE-CS subject (103/103) has a unique verified PDF preview file on disk", () => {
+    const cseAndCsProducts = buildIndividualProducts(INITIAL_SUBJECTS).filter(
+      (p) => p.domainId === "cse" || p.domainId === "cse-cs"
+    );
+    assert.equal(cseAndCsProducts.length, 103);
+    assert.equal(Object.keys(GENERATED_SUBJECT_PREVIEWS).length, 95);
+
+    const seenUrls = new Set();
+    for (const p of cseAndCsProducts) {
+      const sample = getSampleBySubjectId(p.subjectId);
+      const url = sample ? `/samples/${p.slug}.pdf` : getGeneratedSubjectPreviewUrl(p.slug);
+      assert.ok(url, `Missing preview PDF for ${p.slug}`);
+      assert.equal(seenUrls.has(url), false, `Duplicate preview URL ${url}`);
+      seenUrls.add(url);
+
+      const diskPath = path.join(rootDir, "public", url.replace(/^\//, ""));
+      assert.equal(fs.existsSync(diskPath), true, `Missing PDF file on disk: ${diskPath}`);
+      assert.ok(fs.statSync(diskPath).size > 5000, `PDF file unexpectedly tiny: ${diskPath}`);
     }
   });
 

@@ -20,6 +20,8 @@ export function buildSemesterPackages(
   const groups = new Map<string, Subject[]>();
 
   for (const subject of subjects) {
+    // Keep exact 4-subject owner-verified Sem 7 bundles intact (exclude extra electives from bundle).
+    if (subject.excludeFromBundle) continue;
     const key = `${subject.domainId}__${subject.semester}`;
     const existing = groups.get(key) ?? [];
     existing.push(subject);
@@ -54,21 +56,21 @@ export function buildSemesterPackages(
       id: `pkg-${domainId}-sem${semester}`,
       slug: `${domainId}-sem-${semester}-complete-package`,
       type: "package",
-      title: `${department} — ${semester}th Semester Complete Package`,
+      title: `${department} — ${semester}${semester === 1 ? "st" : semester === 2 ? "nd" : semester === 3 ? "rd" : "th"} Semester Complete Package`,
       domainId,
       department,
       semester,
       price: PRICING.COMPLETE_PACKAGE_PRICE,
       currency: "INR",
       isAvailable: allPublished,
-      // Listed semester packages can be ordered as manual verification requests; PDF status is disclosed honestly.
+      // Exact Semester 7 ordering flow across all branch-semester packages.
       isOrderable: totalSubjects > 0,
       availabilityLabel: allPublished
-        ? "Suggestions Available"
-        : "PDF Pending • Order Request",
+        ? "PDF Available"
+        : "Order Open",
       description: allPublished
         ? `Includes all ${totalSubjects} published MAKAUT ${department} Semester ${semester} Complete Subject Suggestion PDFs plus their FREE Micro Suggestion PDFs, delivered after payment verification.`
-        : `Covers all ${totalSubjects} listed ${department} Semester ${semester} subjects with FREE Micro Suggestion PDFs included. PDFs are currently pending owner publication (${publishedSubjectsCount}/${totalSubjects} published) and will be delivered after payment verification.`,
+        : `Covers ${totalSubjects} listed MAKAUT ${department} Semester ${semester} theory subjects (${publishedSubjectsCount}/${totalSubjects} PDFs verified). Same checkout and manual verification workflow as Semester 7.`,
       addedAt: latestAddedAt,
       includedSubjects: groupSubjects.map((s) => ({
         subjectId: s.id,

@@ -104,8 +104,8 @@ export default async function DomainDetailPage({
                       isReady
                         ? "PDFs Ready"
                         : subjects.length > 0
-                          ? "Order Open • PDFs Pending"
-                          : "Coming Soon"
+                          ? `${subjects.length} Subjects`
+                          : "Browse"
                     }
                   />
                 </div>
@@ -118,21 +118,31 @@ export default async function DomainDetailPage({
                     <span className="font-mono font-bold text-white">{subjects.length}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Published PDFs</span>
-                    <span className="font-mono font-bold text-cyan-neon">{publishedCount}</span>
+                    <span>Available PDFs</span>
+                    <span className="font-mono font-bold text-[#22C55E]">{publishedCount}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="flex items-center gap-1">
                       <PackageCheck className="h-3.5 w-3.5 text-violet-neon" /> Package
                     </span>
-                    <span className="font-mono text-xs text-steel-300">
-                      {pkg?.isAvailable ? "Ready (₹149)" : "Coming Soon"}
+                    <span
+                      className={
+                        pkg?.isAvailable || pkg?.isOrderable
+                          ? "font-mono text-xs font-semibold text-[#22C55E]"
+                          : "font-mono text-xs text-steel-300"
+                      }
+                    >
+                      {pkg?.isAvailable
+                        ? "PDF Available (₹149)"
+                        : pkg?.isOrderable
+                          ? "Order Open (₹149)"
+                          : "Pending"}
                     </span>
                   </div>
                 </div>
               </div>
               <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-3 font-mono text-[11px] uppercase tracking-wider text-cyan-neon">
-                <span>{subjects.length > 0 ? "Open Listing" : "View Status"}</span>
+                <span>Browse Subjects</span>
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </div>
             </Link>

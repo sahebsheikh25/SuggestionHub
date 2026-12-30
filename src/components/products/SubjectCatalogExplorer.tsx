@@ -11,7 +11,7 @@ import type { CatalogProduct, IndividualProduct, SemesterPackageProduct } from "
 
 type SortOption = "newest" | "price-asc" | "price-desc" | "code-asc";
 type TypeFilter = "all" | "individual" | "package";
-type AvailabilityFilter = "all" | "available" | "coming-soon";
+type AvailabilityFilter = "all" | "available" | "orderable" | "coming-soon";
 
 export function SubjectCatalogExplorer({
   initialDomain = "all",
@@ -35,6 +35,7 @@ export function SubjectCatalogExplorer({
       if (semesterFilter !== "all" && String(item.semester) !== semesterFilter) return false;
       if (typeFilter !== "all" && item.type !== typeFilter) return false;
       if (availabilityFilter === "available" && !item.isAvailable) return false;
+      if (availabilityFilter === "orderable" && !item.isOrderable) return false;
       if (availabilityFilter === "coming-soon" && item.isAvailable) return false;
 
       if (q) {
@@ -159,7 +160,8 @@ export function SubjectCatalogExplorer({
               className="cyber-input text-sm"
             >
               <option value="all">All Statuses</option>
-              <option value="available">Available</option>
+              <option value="available">Available (Verified PDFs)</option>
+              <option value="orderable">Order Request Open</option>
               <option value="coming-soon">Coming Soon</option>
             </select>
           </div>

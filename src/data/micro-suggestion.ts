@@ -2,11 +2,15 @@ import { PRICING } from "@/config/site";
 import type { Subject } from "@/types/academic";
 import type { MicroSuggestionProduct } from "@/types/product";
 import { INITIAL_SUBJECTS } from "./subjects";
+import { getSampleBySubjectId } from "./samples";
 
 export function buildMicroSuggestionProducts(
   subjects: Subject[] = INITIAL_SUBJECTS
 ): MicroSuggestionProduct[] {
-  return subjects.map((subject) => {
+  // Only expose Micro Suggestion sample entries for subjects that actually have sample PDFs on disk.
+  return subjects
+    .filter((subject) => Boolean(getSampleBySubjectId(subject.id)))
+    .map((subject) => {
     const baseSlug = `${subject.domainId}-sem-${subject.semester}-${subject.paperCode.toLowerCase()}`;
     return {
       id: `micro-${subject.id}`,

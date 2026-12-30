@@ -82,7 +82,7 @@ export default async function SemesterDetailPage({
                   {domain.code} — Sem {semester}
                 </p>
                 <p className="font-mono text-xs text-steel-400">
-                  {count > 0 ? `${count} listed subjects` : "Coming Soon"}
+                  {count > 0 ? `${count} listed subjects` : "Browse Syllabus Status"}
                 </p>
               </div>
               <ArrowRight className="h-5 w-5 text-cyan-neon" />
@@ -93,20 +93,25 @@ export default async function SemesterDetailPage({
 
       {subjectsInSem.length === 0 ? (
         <div className="cyber-panel mt-10 p-12 text-center">
-          <p className="font-mono text-xs uppercase tracking-[0.22em] text-amber-300">
-            Coming Soon
+          <p className="font-mono text-xs uppercase tracking-[0.22em] text-cyan-neon">
+            Syllabus Verification In Progress
           </p>
           <h2 className="mt-3 font-display text-xl uppercase tracking-wider text-white">
-            Semester {semester} Subjects Not Yet Added
+            Semester {semester} Catalogue Open for Verification
           </h2>
           <p className="mx-auto mt-3 max-w-lg text-base leading-relaxed text-steel-300">
-            Currently, initial subject catalogs are listed for Semester 7 (CSE-CS and
-            CSE-AI). Additional semesters will appear once verified subjects and PDFs are
-            provided.
+            Official MAKAUT syllabus entries for Semester {semester} are being verified
+            per branch before listing so subject codes are never copied from another
+            curriculum version.
           </p>
-          <Link href="/semesters/7" className="cyber-btn-primary mt-6">
-            Explore Semester 7
-          </Link>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link href="/semesters" className="cyber-btn-secondary">
+              Browse All Semesters
+            </Link>
+            <Link href="/subjects" className="cyber-btn-primary">
+              Search Subject Catalogue
+            </Link>
+          </div>
         </div>
       ) : (
         <div className="mt-12 space-y-12">

@@ -1,4 +1,7 @@
 import type { Subject } from "@/types/academic";
+import { CSE_ALLSEM23_SUBJECTS } from "./curriculum/cse-allsem23";
+import { CSE_CS_SEM1234_SUBJECTS } from "./curriculum/cse-cs-sem1234";
+import { CSE_CS_SEM567822_SUBJECTS } from "./curriculum/cse-cs-sem567822";
 
 /**
  * INITIAL SUBJECT CATALOG
@@ -25,8 +28,11 @@ export const INITIAL_SUBJECTS: Subject[] = [
     paperCode: "PEC-CS701B",
     paperName: "Cloud Computing",
     paperType: "Theory",
+    curriculumSession: "Verified Owner Catalog",
+    pdfStatus: "COMING_SOON",
     isPublished: false,
-    privateAssetNote: "Awaiting owner-supplied PDF (store privately, never in public/).",
+    allowOrderRequest: true,
+    privateAssetNote: "Awaiting live Drive verification (never expose private Drive URLs in public/).",
     description:
       "MAKAUT B.Tech CSE (Regular Computer Science) Semester 7 Theory paper — Cloud Computing. Suggestion PDF will be published once supplied and verified by SN Security.",
     addedAt: "2026-12-01",
@@ -45,8 +51,11 @@ export const INITIAL_SUBJECTS: Subject[] = [
     paperCode: "PEC-CS702E",
     paperName: "Cyber Security",
     paperType: "Theory",
+    curriculumSession: "Verified Owner Catalog",
+    pdfStatus: "COMING_SOON",
     isPublished: false,
-    privateAssetNote: "Awaiting owner-supplied PDF (store privately, never in public/).",
+    allowOrderRequest: true,
+    privateAssetNote: "Awaiting live Drive verification (never expose private Drive URLs in public/).",
     description:
       "MAKAUT B.Tech CSE (Regular Computer Science) Semester 7 Theory paper — Cyber Security. Suggestion PDF will be published once supplied and verified by SN Security.",
     addedAt: "2026-12-02",
@@ -65,8 +74,11 @@ export const INITIAL_SUBJECTS: Subject[] = [
     paperCode: "OECCS701B",
     paperName: "Multimedia Systems",
     paperType: "Theory",
+    curriculumSession: "Verified Owner Catalog",
+    pdfStatus: "COMING_SOON",
     isPublished: false,
-    privateAssetNote: "Awaiting owner-supplied PDF (store privately, never in public/).",
+    allowOrderRequest: true,
+    privateAssetNote: "Awaiting live Drive verification (never expose private Drive URLs in public/).",
     description:
       "MAKAUT B.Tech CSE (Regular Computer Science) Semester 7 Theory paper — Multimedia Systems. Suggestion PDF will be published once supplied and verified by SN Security.",
     addedAt: "2026-12-03",
@@ -85,8 +97,11 @@ export const INITIAL_SUBJECTS: Subject[] = [
     paperCode: "HSMC701",
     paperName: "Project Management and Entrepreneurship",
     paperType: "Theory",
+    curriculumSession: "Verified Owner Catalog",
+    pdfStatus: "COMING_SOON",
     isPublished: false,
-    privateAssetNote: "Awaiting owner-supplied PDF (store privately, never in public/).",
+    allowOrderRequest: true,
+    privateAssetNote: "Awaiting live Drive verification (never expose private Drive URLs in public/).",
     description:
       "MAKAUT B.Tech CSE (Regular Computer Science) Semester 7 Theory paper — Project Management and Entrepreneurship. Suggestion PDF will be published once supplied and verified by SN Security.",
     addedAt: "2026-12-04",
@@ -109,8 +124,11 @@ export const INITIAL_SUBJECTS: Subject[] = [
     paperCode: "PECICB701A",
     paperName: "Digital Forensics",
     paperType: "Theory",
+    curriculumSession: "Verified Owner Catalog",
+    pdfStatus: "COMING_SOON",
     isPublished: false,
-    privateAssetNote: "Awaiting owner-supplied PDF (store privately, never in public/).",
+    allowOrderRequest: true,
+    privateAssetNote: "Awaiting live Drive verification (never expose private Drive URLs in public/).",
     description:
       "MAKAUT B.Tech CSE-CS Semester 7 Theory paper — Digital Forensics. Suggestion PDF will be published once supplied and verified by SN Security.",
     addedAt: "2026-12-05",
@@ -129,8 +147,11 @@ export const INITIAL_SUBJECTS: Subject[] = [
     paperCode: "PECICB702B",
     paperName: "Malware Analysis",
     paperType: "Theory",
+    curriculumSession: "Verified Owner Catalog",
+    pdfStatus: "COMING_SOON",
     isPublished: false,
-    privateAssetNote: "Awaiting owner-supplied PDF (store privately, never in public/).",
+    allowOrderRequest: true,
+    privateAssetNote: "Awaiting live Drive verification (never expose private Drive URLs in public/).",
     description:
       "MAKAUT B.Tech CSE-CS Semester 7 Theory paper — Malware Analysis. Suggestion PDF will be published once supplied and verified by SN Security.",
     addedAt: "2026-12-06",
@@ -149,8 +170,11 @@ export const INITIAL_SUBJECTS: Subject[] = [
     paperCode: "HSMC701",
     paperName: "Project Management and Entrepreneurship",
     paperType: "Theory",
+    curriculumSession: "Verified Owner Catalog",
+    pdfStatus: "COMING_SOON",
     isPublished: false,
-    privateAssetNote: "Awaiting owner-supplied PDF (store privately, never in public/).",
+    allowOrderRequest: true,
+    privateAssetNote: "Awaiting live Drive verification (never expose private Drive URLs in public/).",
     description:
       "MAKAUT B.Tech CSE-CS Semester 7 Theory paper — Project Management and Entrepreneurship (PM&E). Suggestion PDF will be published once supplied and verified by SN Security.",
     addedAt: "2026-12-07",
@@ -169,8 +193,11 @@ export const INITIAL_SUBJECTS: Subject[] = [
     paperCode: "OECICB701A",
     paperName: "Soft Skill and Interpersonal Communication",
     paperType: "Theory",
+    curriculumSession: "Verified Owner Catalog",
+    pdfStatus: "COMING_SOON",
     isPublished: false,
-    privateAssetNote: "Awaiting owner-supplied PDF (store privately, never in public/).",
+    allowOrderRequest: true,
+    privateAssetNote: "Awaiting live Drive verification (never expose private Drive URLs in public/).",
     description:
       "MAKAUT B.Tech CSE-CS Semester 7 Theory paper — Soft Skill and Interpersonal Communication. Suggestion PDF will be published once supplied and verified by SN Security.",
     addedAt: "2026-12-08",
@@ -193,8 +220,11 @@ export const INITIAL_SUBJECTS: Subject[] = [
     paperCode: "PEC-AI701B",
     paperName: "Computer Vision",
     paperType: "Theory",
+    curriculumSession: "Verified Owner Catalog",
+    pdfStatus: "COMING_SOON",
     isPublished: false,
-    privateAssetNote: "Awaiting owner-supplied PDF (store privately, never in public/).",
+    allowOrderRequest: true,
+    privateAssetNote: "Awaiting live Drive verification (never expose private Drive URLs in public/).",
     description:
       "MAKAUT B.Tech CSE-AI Semester 7 Theory paper — Computer Vision. Suggestion PDF will be published once supplied and verified by SN Security.",
     addedAt: "2026-12-09",
@@ -213,8 +243,11 @@ export const INITIAL_SUBJECTS: Subject[] = [
     paperCode: "PEC-AI702A",
     paperName: "Robotics",
     paperType: "Theory",
+    curriculumSession: "Verified Owner Catalog",
+    pdfStatus: "COMING_SOON",
     isPublished: false,
-    privateAssetNote: "Awaiting owner-supplied PDF (store privately, never in public/).",
+    allowOrderRequest: true,
+    privateAssetNote: "Awaiting live Drive verification (never expose private Drive URLs in public/).",
     description:
       "MAKAUT B.Tech CSE-AI Semester 7 Theory paper — Robotics. Suggestion PDF will be published once supplied and verified by SN Security.",
     addedAt: "2026-12-10",
@@ -233,8 +266,11 @@ export const INITIAL_SUBJECTS: Subject[] = [
     paperCode: "OEC-AI701C",
     paperName: "E-commerce and ERP",
     paperType: "Theory",
+    curriculumSession: "Verified Owner Catalog",
+    pdfStatus: "COMING_SOON",
     isPublished: false,
-    privateAssetNote: "Awaiting owner-supplied PDF (store privately, never in public/).",
+    allowOrderRequest: true,
+    privateAssetNote: "Awaiting live Drive verification (never expose private Drive URLs in public/).",
     description:
       "MAKAUT B.Tech CSE-AI Semester 7 Theory paper — E-commerce and ERP. Suggestion PDF will be published once supplied and verified by SN Security.",
     addedAt: "2026-12-11",
@@ -253,8 +289,11 @@ export const INITIAL_SUBJECTS: Subject[] = [
     paperCode: "HSMC701",
     paperName: "Project Management and Entrepreneurship",
     paperType: "Theory",
+    curriculumSession: "Verified Owner Catalog",
+    pdfStatus: "COMING_SOON",
     isPublished: false,
-    privateAssetNote: "Awaiting owner-supplied PDF (store privately, never in public/).",
+    allowOrderRequest: true,
+    privateAssetNote: "Awaiting live Drive verification (never expose private Drive URLs in public/).",
     description:
       "MAKAUT B.Tech CSE-AI Semester 7 Theory paper — Project Management and Entrepreneurship. Suggestion PDF will be published once supplied and verified by SN Security.",
     addedAt: "2026-12-12",
@@ -265,6 +304,9 @@ export const INITIAL_SUBJECTS: Subject[] = [
       "Independent listing from Regular CSE HSMC701",
     ],
   },
+  ...CSE_ALLSEM23_SUBJECTS,
+  ...CSE_CS_SEM1234_SUBJECTS,
+  ...CSE_CS_SEM567822_SUBJECTS,
 ];
 
 export function getSubjectsByDomainAndSemester(

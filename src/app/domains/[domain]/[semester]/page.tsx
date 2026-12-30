@@ -80,31 +80,31 @@ export default async function DomainSemesterListingPage({
           highlight="Suggestions"
           description={
             products.length > 0
-              ? `Listing ${products.length} subject${products.length > 1 ? "s" : ""}. Note: this catalog does not represent the complete official MAKAUT curriculum, and subjects remain Coming Soon until their actual PDFs are published.`
-              : `Subject catalog for ${domain.code} Semester ${semester} has not yet been supplied. It will appear here once verified by SN Security.`
+              ? `Showing ${products.length} verified MAKAUT theory subject${products.length > 1 ? "s" : ""}. Ordering is enabled only for eligible subjects; PDFs marked Coming Soon are awaiting Drive verification.`
+              : `Browse status for ${domain.code} Semester ${semester}. Official syllabus entries for this branch/semester are pending verification.`
           }
         />
       </div>
 
       {products.length === 0 ? (
         <div className="cyber-panel mt-10 p-12 text-center">
-          <p className="font-mono text-xs uppercase tracking-[0.22em] text-amber-300">
-            Coming Soon
+          <p className="font-mono text-xs uppercase tracking-[0.22em] text-cyan-neon">
+            Syllabus Verification Pending
           </p>
           <h2 className="mt-3 font-display text-xl uppercase tracking-wider text-white">
-            {domain.code} — Semester {semester} Catalog Pending
+            {domain.code} — Semester {semester} Official Theory List Pending
           </h2>
           <p className="mx-auto mt-3 max-w-lg text-base leading-relaxed text-steel-300">
-            We do not invent paper codes or subject lists. Subjects for {domain.code}{" "}
-            Semester {semester} will be published once verified data and real suggestion
-            PDFs are available.
+            We do not invent paper codes or blindly copy codes from another branch or
+            admission session. The verified MAKAUT {domain.code} Semester {semester}{" "}
+            theory syllabus will be added here once its official syllabus PDF is checked.
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <Link href="/domains/cse-cs/7" className="cyber-btn-secondary py-3 text-xs">
-              View CSE-CS Sem 7
+            <Link href={`/domains/${domain.id}`} className="cyber-btn-secondary py-3 text-xs">
+              All {domain.code} Semesters
             </Link>
-            <Link href="/domains/cse-ai/7" className="cyber-btn-secondary py-3 text-xs">
-              View CSE-AI Sem 7
+            <Link href="/subjects" className="cyber-btn-primary py-3 text-xs">
+              Browse Full Catalogue
             </Link>
           </div>
         </div>

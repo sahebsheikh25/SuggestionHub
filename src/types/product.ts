@@ -1,4 +1,11 @@
-import type { DepartmentLabel, DomainId, PaperType, SemesterNumber } from "./academic";
+import type {
+  CourseCategory,
+  DepartmentLabel,
+  DomainId,
+  PaperType,
+  PdfAvailabilityStatus,
+  SemesterNumber,
+} from "./academic";
 
 export type ProductType = "individual" | "micro_suggestion" | "package";
 
@@ -12,14 +19,19 @@ export interface BaseProduct {
   semester: SemesterNumber;
   price: number;
   currency: "INR";
-  /** True only when the real suggestion PDF has been published by the owner. */
+  /** True only when the real suggestion PDF has been verified & published by the owner. */
   isAvailable: boolean;
+  /** Explicit honest PDF availability state. */
+  pdfStatus?: PdfAvailabilityStatus;
   /** True when the customer can add the listed item to cart and submit an order request. */
   isOrderable: boolean;
   availabilityLabel:
     | "Suggestions Available"
+    | "PDF Available"
+    | "Order Open"
     | "PDF Pending • Order Request"
     | "Coming Soon"
+    | "DISABLED"
     | "Complete Package Coming Soon";
   description: string;
   addedAt: string;
@@ -31,6 +43,8 @@ export interface IndividualProduct extends BaseProduct {
   paperCode: string;
   paperName: string;
   paperType: PaperType;
+  curriculumSession?: string;
+  courseCategory?: CourseCategory;
   scopeNotes: string[];
 }
 

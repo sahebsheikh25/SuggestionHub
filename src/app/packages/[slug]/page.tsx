@@ -152,12 +152,12 @@ export default async function PackageDetailPage({
                       Indiv: {formatINR(s.individualPrice)}
                     </span>
                     {s.isPublished ? (
-                      <span className="mt-0.5 inline-flex items-center gap-1 font-mono text-[10px] uppercase text-emerald-400">
-                        <CheckCircle2 className="h-3 w-3" /> Ready
+                      <span className="mt-0.5 inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase text-[#22C55E]">
+                        <CheckCircle2 className="h-3 w-3 text-[#16A34A]" /> PDF Available
                       </span>
                     ) : (
-                      <span className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/45 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-emerald-200">
-                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
+                      <span className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-[#16A34A]/75 bg-[#16A34A]/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#22C55E]">
+                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#16A34A] shadow-[0_0_8px_#16A34A]" />
                         PDF Pending
                       </span>
                     )}
