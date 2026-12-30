@@ -3,6 +3,7 @@
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { attachWebGLContextGuard } from "@/components/three/webglGuard";
 
 const PORTALS = [
   { x: -1.65, color: "#3b82f6", accent: "#20D9FF", phase: 0 },
@@ -145,12 +146,25 @@ export default function HowItWorksPortals3D({
   activeIndex: number;
   reducedMotion?: boolean;
 }) {
+  const detachGuardRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      detachGuardRef.current?.();
+      detachGuardRef.current = null;
+    };
+  }, []);
+
   return (
     <Canvas
       dpr={[1, 1.5]}
       camera={{ position: [0, 0, 3.65], fov: 40 }}
-      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+      gl={{ antialias: true, alpha: true, powerPreference: "default" }}
       style={{ width: "100%", height: "100%", display: "block" }}
+      onCreated={({ gl }) => {
+        detachGuardRef.current?.();
+        detachGuardRef.current = attachWebGLContextGuard(gl.domElement);
+      }}
     >
       <ambientLight intensity={0.7} />
       <directionalLight position={[2, 3, 4]} intensity={1.15} color="#ffffff" />

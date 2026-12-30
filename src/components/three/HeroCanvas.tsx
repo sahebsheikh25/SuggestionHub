@@ -470,20 +470,40 @@ function UniverseScene({
   );
 }
 
-export default function HeroCanvas({ reducedMotion = false }: { reducedMotion?: boolean }) {
+export default function HeroCanvas({
+  reducedMotion = false,
+  onContextLost,
+  onContextRestored,
+}: {
+  reducedMotion?: boolean;
+  onContextLost?: () => void;
+  onContextRestored?: () => void;
+}) {
   const inputRef = useRef<SceneInputState>({
     pointerX: 0,
     pointerY: 0,
     scrollProgress: 0,
   });
   const [particleCount, setParticleCount] = useState(280);
+  const canvasElRef = useRef<HTMLCanvasElement | null>(null);
+  const lostHandlerRef = useRef<((event: Event) => void) | null>(null);
+  const restoredHandlerRef = useRef<(() => void) | null>(null);
+  const onContextLostRef = useRef(onContextLost);
+  const onContextRestoredRef = useRef(onContextRestored);
+
+  useEffect(() => {
+    onContextLostRef.current = onContextLost;
+    onContextRestoredRef.current = onContextRestored;
+  }, [onContextLost, onContextRestored]);
 
   useEffect(() => {
     setParticleCount(window.innerWidth < 640 ? 140 : 320);
 
     const onPointerMove = (event: PointerEvent) => {
-      inputRef.current.pointerX = (event.clientX / window.innerWidth) * 2 - 1;
-      inputRef.current.pointerY = -(event.clientY / window.innerHeight) * 2 + 1;
+      const w = Math.max(window.innerWidth, 1);
+      const h = Math.max(window.innerHeight, 1);
+      inputRef.current.pointerX = (event.clientX / w) * 2 - 1;
+      inputRef.current.pointerY = -(event.clientY / h) * 2 + 1;
     };
 
     const onScroll = () => {
@@ -496,6 +516,17 @@ export default function HeroCanvas({ reducedMotion = false }: { reducedMotion?: 
     return () => {
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("scroll", onScroll);
+      if (canvasElRef.current) {
+        if (lostHandlerRef.current) {
+          canvasElRef.current.removeEventListener("webglcontextlost", lostHandlerRef.current);
+        }
+        if (restoredHandlerRef.current) {
+          canvasElRef.current.removeEventListener("webglcontextrestored", restoredHandlerRef.current);
+        }
+      }
+      canvasElRef.current = null;
+      lostHandlerRef.current = null;
+      restoredHandlerRef.current = null;
     };
   }, []);
 
@@ -503,8 +534,31 @@ export default function HeroCanvas({ reducedMotion = false }: { reducedMotion?: 
     <Canvas
       dpr={[1, 1.5]}
       camera={{ position: [0, 0.72, 6.2], fov: 46 }}
-      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+      gl={{ antialias: true, alpha: true, powerPreference: "default" }}
       style={{ width: "100%", height: "100%", display: "block" }}
+      onCreated={({ gl }) => {
+        const canvas = gl.domElement;
+        if (canvasElRef.current) {
+          if (lostHandlerRef.current) {
+            canvasElRef.current.removeEventListener("webglcontextlost", lostHandlerRef.current);
+          }
+          if (restoredHandlerRef.current) {
+            canvasElRef.current.removeEventListener("webglcontextrestored", restoredHandlerRef.current);
+          }
+        }
+        canvasElRef.current = canvas;
+        const handleLost = (event: Event) => {
+          event.preventDefault();
+          onContextLostRef.current?.();
+        };
+        const handleRestored = () => {
+          onContextRestoredRef.current?.();
+        };
+        lostHandlerRef.current = handleLost;
+        restoredHandlerRef.current = handleRestored;
+        canvas.addEventListener("webglcontextlost", handleLost, false);
+        canvas.addEventListener("webglcontextrestored", handleRestored, false);
+      }}
     >
       <ambientLight intensity={0.65} />
       <directionalLight position={[4, 6, 6]} intensity={1.35} color="#d4f6ff" />

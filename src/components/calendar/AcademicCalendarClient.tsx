@@ -676,9 +676,13 @@ export function AcademicCalendarClient({
                 <p className="mt-0.5 truncate font-mono text-xs text-[#C2CCE0]">
                   {formatExamDateReadable(stats.nextExam.examDate)}
                 </p>
-                <p className="mt-1 font-mono text-[13px] font-bold text-[#20D9FF]">
-                  {nextCountdown.days}d {nextCountdown.hours}h {nextCountdown.minutes}m{" "}
-                  {nextCountdown.seconds}s
+                <p
+                  suppressHydrationWarning
+                  className="mt-1 font-mono text-[13px] font-bold text-[#20D9FF]"
+                >
+                  {hydrated
+                    ? `${nextCountdown.days}d ${nextCountdown.hours}h ${nextCountdown.minutes}m ${nextCountdown.seconds}s`
+                    : "--d --h --m --s"}
                 </p>
               </>
             ) : (

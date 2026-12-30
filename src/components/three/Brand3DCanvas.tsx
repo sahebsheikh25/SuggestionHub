@@ -2,8 +2,9 @@
 
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Float, Sparkles } from "@react-three/drei";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { attachWebGLContextGuard } from "@/components/three/webglGuard";
 
 function BrandPrismMesh({ variant }: { variant: "shield" | "orbit" }) {
   const outerRef = useRef<THREE.Mesh>(null);
@@ -72,12 +73,25 @@ function BrandPrismMesh({ variant }: { variant: "shield" | "orbit" }) {
 }
 
 export default function Brand3DCanvas({ variant = "shield" }: { variant?: "shield" | "orbit" }) {
+  const detachGuardRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      detachGuardRef.current?.();
+      detachGuardRef.current = null;
+    };
+  }, []);
+
   return (
     <Canvas
       dpr={[1, 1.5]}
       camera={{ position: [0, 0, 4.1], fov: 44 }}
-      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+      gl={{ antialias: true, alpha: true, powerPreference: "default" }}
       className="h-full w-full"
+      onCreated={({ gl }) => {
+        detachGuardRef.current?.();
+        detachGuardRef.current = attachWebGLContextGuard(gl.domElement);
+      }}
     >
       <ambientLight intensity={0.65} />
       <directionalLight position={[3, 4, 4]} intensity={1.2} color="#c8f4ff" />

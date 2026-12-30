@@ -96,7 +96,7 @@ function TiltDomainCard({ domain, index }: { domain: Domain; index: number }) {
     return () => window.removeEventListener("resize", update);
   }, []);
 
-  // Lazy-mount each portal's WebGL canvas only when scrolled into view
+  // Mount/unmount each portal's WebGL canvas as it enters/leaves view to avoid hitting browser WebGL context limits
   useEffect(() => {
     const el = cardRef.current;
     if (!el || typeof IntersectionObserver === "undefined") {
@@ -105,9 +105,9 @@ function TiltDomainCard({ domain, index }: { domain: Domain; index: number }) {
     }
     const obs = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting) setInView(true);
+        setInView(Boolean(entries[0]?.isIntersecting));
       },
-      { rootMargin: "120px" }
+      { rootMargin: "200px" }
     );
     obs.observe(el);
     return () => obs.disconnect();

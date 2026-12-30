@@ -454,24 +454,28 @@ export function HowItWorksSection() {
         }
       );
 
-      // Sequential card entrance with depth
+      // Sequential card entrance with depth (fast, reliable trigger on all viewports)
       gsap.from(".hiw-step-card", {
-        y: 28,
+        y: 22,
         opacity: 0,
-        scale: 0.96,
-        duration: 0.6,
-        stagger: 0.14,
+        scale: 0.97,
+        duration: 0.45,
+        stagger: 0.08,
         ease: "power3.out",
-        clearProps: "transform",
+        clearProps: "opacity,transform",
         scrollTrigger: {
           trigger: sectionRef.current,
-          start: "top 76%",
+          start: "top 90%",
           once: true,
         },
       });
     }, sectionRef);
 
-    return () => ctx.revert();
+    const rafId = window.requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      ctx.revert();
+    };
   }, [prefersReduced]);
 
   return (

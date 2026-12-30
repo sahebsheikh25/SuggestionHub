@@ -345,21 +345,25 @@ export function WhyChooseSection() {
     if (prefersReduced || !sectionRef.current) return;
     const ctx = gsap.context(() => {
       gsap.from(".wc-feature-card", {
-        y: 26,
+        y: 22,
         opacity: 0,
-        scale: 0.96,
-        duration: 0.58,
-        stagger: 0.12,
+        scale: 0.97,
+        duration: 0.45,
+        stagger: 0.08,
         ease: "power3.out",
-        clearProps: "transform",
+        clearProps: "opacity,transform",
         scrollTrigger: {
           trigger: sectionRef.current,
-          start: "top 78%",
+          start: "top 90%",
           once: true,
         },
       });
     }, sectionRef);
-    return () => ctx.revert();
+    const rafId = window.requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      ctx.revert();
+    };
   }, [prefersReduced]);
 
   return (

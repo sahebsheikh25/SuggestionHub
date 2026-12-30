@@ -20,6 +20,7 @@ export function HeroSection() {
   const prefersReduced = usePrefersReducedMotion();
   const [inView, setInView] = useState(true);
   const [introActive, setIntroActive] = useState(true);
+  const [contextLost, setContextLost] = useState(false);
 
   // Defer HeroCanvas WebGL context while full first-visit intro owns the GPU
   useEffect(() => {
@@ -35,19 +36,39 @@ export function HeroSection() {
     const reduced = Boolean(
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
     );
-    const isHomeFirstLoad = window.location.pathname === "/" && !sessionSeen && !reduced;
-    setIntroActive(pending || isHomeFirstLoad);
+    const shouldDefer = pending || (window.location.pathname === "/" && !sessionSeen && !reduced);
+    setIntroActive(shouldDefer);
 
+    let lastEventAt = 0;
     const onIntroState = (event: Event) => {
+      lastEventAt = Date.now();
       const detail = (event as CustomEvent<{ active?: boolean; entering?: boolean }>).detail;
       // Warm up HeroCanvas cleanly once the intro starts exiting (`entering: true`)
       setIntroActive(Boolean(detail?.active && !detail?.entering));
     };
     window.addEventListener("suggestion:intro-state", onIntroState);
-    return () => window.removeEventListener("suggestion:intro-state", onIntroState);
+
+    // Safety guard: never leave HeroCanvas stuck unmounted if an intro event is missed
+    let safetyTimer: number | null = null;
+    if (shouldDefer) {
+      safetyTimer = window.setTimeout(() => {
+        const hasDialog = Boolean(
+          document.querySelector('[role="dialog"][aria-label*="Opening"]')
+        );
+        const stillPending = document.documentElement.dataset.introPending === "1";
+        if (!hasDialog && !stillPending && lastEventAt === 0) {
+          setIntroActive(false);
+        }
+      }, 1500);
+    }
+
+    return () => {
+      window.removeEventListener("suggestion:intro-state", onIntroState);
+      if (safetyTimer !== null) window.clearTimeout(safetyTimer);
+    };
   }, []);
 
-  // Pause rendering / unmount fallback safety only when scrolled far offscreen
+  // Pause rendering / release WebGL context only when scrolled well offscreen
   useEffect(() => {
     const el = rootRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
@@ -55,11 +76,18 @@ export function HeroSection() {
       (entries) => {
         setInView(entries[0]?.isIntersecting ?? true);
       },
-      { threshold: 0 }
+      { threshold: 0, rootMargin: "250px" }
     );
     obs.observe(el);
     return () => obs.disconnect();
   }, []);
+
+  // Reset lost-context fallback whenever HeroCanvas is unmounted & remounted
+  useEffect(() => {
+    if (!inView || introActive) {
+      setContextLost(false);
+    }
+  }, [inView, introActive]);
 
   useEffect(() => {
     if (prefersReduced || !rootRef.current) return;
@@ -103,7 +131,20 @@ export function HeroSection() {
 
         {inView && !introActive && (
           <WebGLErrorBoundary fallback={<HeroFallbackVisual />}>
-            <HeroCanvas reducedMotion={prefersReduced} />
+            <div className="relative h-full w-full">
+              {contextLost && (
+                <div className="absolute inset-0">
+                  <HeroFallbackVisual />
+                </div>
+              )}
+              <div className={contextLost ? "h-full w-full opacity-0" : "h-full w-full"}>
+                <HeroCanvas
+                  reducedMotion={prefersReduced}
+                  onContextLost={() => setContextLost(true)}
+                  onContextRestored={() => setContextLost(false)}
+                />
+              </div>
+            </div>
           </WebGLErrorBoundary>
         )}
 
@@ -221,8 +262,8 @@ export function HeroSection() {
         </div>
       </div>
 
-      {/* Scroll indicator */}
-      <div className="relative z-10 flex justify-center pb-6 sm:pb-8">
+      {/* Scroll indicator (clears fixed mobile bottom nav on <1024px) */}
+      <div className="relative z-10 flex justify-center pb-24 lg:pb-8">
         <a
           href="#explore-domain"
           aria-label="Scroll to Explore Your Domain"
