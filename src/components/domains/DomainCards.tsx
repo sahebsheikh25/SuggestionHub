@@ -88,12 +88,9 @@ function TiltDomainCard({ domain, index }: { domain: Domain; index: number }) {
   const cardRef = useRef<HTMLAnchorElement>(null);
   const stats = getDomainStats(domain.id);
 
-  // Enable WebGL portal scenes only on wider screens to prevent mobile GPU context crashes
+  // Keep 3D portal scenes enabled across desktop and mobile (lazy-mounted per card via IntersectionObserver)
   useEffect(() => {
-    const update = () => setCanUse3D(window.innerWidth >= 640);
-    update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
+    setCanUse3D(true);
   }, []);
 
   // Mount/unmount each portal's WebGL canvas as it enters/leaves view to avoid hitting browser WebGL context limits

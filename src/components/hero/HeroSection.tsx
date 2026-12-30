@@ -19,54 +19,7 @@ export function HeroSection() {
   const rootRef = useRef<HTMLElement>(null);
   const prefersReduced = usePrefersReducedMotion();
   const [inView, setInView] = useState(true);
-  const [introActive, setIntroActive] = useState(true);
   const [contextLost, setContextLost] = useState(false);
-
-  // Defer HeroCanvas WebGL context while full first-visit intro owns the GPU
-  useEffect(() => {
-    const pending =
-      typeof document !== "undefined" &&
-      document.documentElement.dataset.introPending === "1";
-    let sessionSeen = false;
-    try {
-      sessionSeen = window.sessionStorage.getItem("suggestion_intro_session_seen_v1") === "1";
-    } catch {
-      sessionSeen = false;
-    }
-    const reduced = Boolean(
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-    );
-    const shouldDefer = pending || (window.location.pathname === "/" && !sessionSeen && !reduced);
-    setIntroActive(shouldDefer);
-
-    let lastEventAt = 0;
-    const onIntroState = (event: Event) => {
-      lastEventAt = Date.now();
-      const detail = (event as CustomEvent<{ active?: boolean; entering?: boolean }>).detail;
-      // Warm up HeroCanvas cleanly once the intro starts exiting (`entering: true`)
-      setIntroActive(Boolean(detail?.active && !detail?.entering));
-    };
-    window.addEventListener("suggestion:intro-state", onIntroState);
-
-    // Safety guard: never leave HeroCanvas stuck unmounted if an intro event is missed
-    let safetyTimer: number | null = null;
-    if (shouldDefer) {
-      safetyTimer = window.setTimeout(() => {
-        const hasDialog = Boolean(
-          document.querySelector('[role="dialog"][aria-label*="Opening"]')
-        );
-        const stillPending = document.documentElement.dataset.introPending === "1";
-        if (!hasDialog && !stillPending && lastEventAt === 0) {
-          setIntroActive(false);
-        }
-      }, 1500);
-    }
-
-    return () => {
-      window.removeEventListener("suggestion:intro-state", onIntroState);
-      if (safetyTimer !== null) window.clearTimeout(safetyTimer);
-    };
-  }, []);
 
   // Pause rendering / release WebGL context only when scrolled well offscreen
   useEffect(() => {
@@ -84,10 +37,10 @@ export function HeroSection() {
 
   // Reset lost-context fallback whenever HeroCanvas is unmounted & remounted
   useEffect(() => {
-    if (!inView || introActive) {
+    if (!inView) {
       setContextLost(false);
     }
-  }, [inView, introActive]);
+  }, [inView]);
 
   useEffect(() => {
     if (prefersReduced || !rootRef.current) return;
@@ -129,7 +82,7 @@ export function HeroSection() {
           className="absolute left-1/2 top-16 h-56 w-80 -translate-x-1/2 rounded-full bg-[#9875FF]/10 blur-[100px]"
         />
 
-        {inView && !introActive && (
+        {inView && (
           <WebGLErrorBoundary fallback={<HeroFallbackVisual />}>
             <div className="relative h-full w-full">
               {contextLost && (
@@ -156,10 +109,10 @@ export function HeroSection() {
           </div>
         )}
 
-        {/* Gentle radial vignette keeping the giant 3D book crisp while boosting text contrast */}
+        {/* Gentle radial vignette keeping the giant 3D book & network crisp while boosting text contrast */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(circle_at_50%_48%,rgba(9,13,24,0.16)_0%,rgba(5,9,20,0.52)_68%,rgba(3,5,10,0.9)_100%)]"
+          className="absolute inset-0 bg-[radial-gradient(circle_at_50%_48%,rgba(5,9,20,0.08)_0%,rgba(5,9,20,0.4)_70%,rgba(3,5,10,0.86)_100%)]"
         />
       </div>
 

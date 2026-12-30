@@ -8,6 +8,7 @@ import { ExamPrepBanner } from "@/components/ui/ExamPrepBanner";
 import { PricingComparisonSection } from "@/components/home/PricingComparisonSection";
 import { SampleBookletShowcase } from "@/components/home/SampleBookletShowcase";
 import { DomainCards } from "@/components/domains/DomainCards";
+import { DomainNetworkGlobeStage } from "@/components/domains/DomainNetworkGlobeStage";
 import { SemesterExplorer } from "@/components/semesters/SemesterExplorer";
 import { ProductCard } from "@/components/products/ProductCard";
 import { ScrollShowcase } from "@/components/home/ScrollShowcase";
@@ -64,7 +65,8 @@ export default function HomePage() {
             All Domains <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
-        <div className="mt-8">
+        <DomainNetworkGlobeStage />
+        <div className="mt-6">
           <DomainCards />
         </div>
       </section>

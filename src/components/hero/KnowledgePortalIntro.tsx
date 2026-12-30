@@ -138,7 +138,8 @@ export function KnowledgePortalIntro() {
       }
 
       const completedBefore = window.localStorage.getItem(INTRO_LOCAL_KEY) === "1";
-      const shouldUse3D = !completedBefore && window.innerWidth >= 640;
+      // Keep the real 3D book-opening animation enabled on both desktop and mobile
+      const shouldUse3D = !completedBefore;
 
       setEnable3D(shouldUse3D);
       setSceneReady(!shouldUse3D);
