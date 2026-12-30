@@ -70,7 +70,7 @@ export function buildSemesterPackages(
         : "Order Open",
       description: allPublished
         ? `Includes all ${totalSubjects} published MAKAUT ${department} Semester ${semester} Complete Subject Suggestion PDFs plus their FREE Micro Suggestion PDFs, delivered after payment verification.`
-        : `Covers ${totalSubjects} listed MAKAUT ${department} Semester ${semester} theory subjects (${publishedSubjectsCount}/${totalSubjects} PDFs verified). Same checkout and manual verification workflow as Semester 7.`,
+        : `Covers ${totalSubjects} listed MAKAUT ${department} Semester ${semester} theory subjects (${publishedSubjectsCount}/${totalSubjects} PDFs verified). PDFs are delivered after payment verification.`,
       addedAt: latestAddedAt,
       includedSubjects: groupSubjects.map((s) => ({
         subjectId: s.id,

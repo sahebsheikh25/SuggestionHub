@@ -78,7 +78,7 @@ export function ProductPurchasePanel({ product }: { product: IndividualProduct }
           <span>
             {product.pdfStatus === "DISABLED"
               ? "This subject PDF is currently disabled pending verification."
-              : "This subject's final PDF is pending owner verification. Submitting through checkout places a manual verification order using the same Semester 7 workflow."}
+              : "This subject's final PDF is pending owner verification. Submitting through checkout places a manual verification order delivered after UPI verification."}
           </span>
         </div>
       )}

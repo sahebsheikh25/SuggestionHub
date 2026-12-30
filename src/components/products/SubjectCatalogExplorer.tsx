@@ -197,8 +197,7 @@ export function SubjectCatalogExplorer({
             No matching subjects found
           </p>
           <p className="mt-2 text-sm text-steel-400">
-            Try clearing your search or selecting another department or semester. Note that
-            unpublished semesters are marked Coming Soon until owner subject lists are added.
+            Try clearing your search or selecting another department or semester.
           </p>
           <button
             type="button"
